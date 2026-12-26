@@ -29,7 +29,7 @@ export class KitRoom {
       const recipe = this.#recipes.get(code)
       if (recipe) {
         for (const [item, amount] of this.#parts(recipe, count)) {
-          parts.set(item, amount)
+          parts.set(item, (parts.get(item) ?? 0) + amount)
         }
       } else {
         parts.set(code, (parts.get(code) ?? 0) + count)
@@ -41,10 +41,12 @@ export class KitRoom {
   #book(record) {
     const parts = this.#parts(record.order)
     for (const [code, qty] of parts) {
-      const left = this.available(code) - qty
-      if (left < 0) return false
-      this.#stock.set(code, left)
+      if (this.available(code) < qty) return false
     }
+    for (const [code, qty] of parts) {
+      this.#stock.set(code, this.available(code) - qty)
+    }
+    record.parts = parts
     record.status = 'booked'
     return true
   }
@@ -52,8 +54,10 @@ export class KitRoom {
   request(ticket, order) {
     const previous = this.#records.get(ticket)
     if (previous) {
-      return JSON.stringify(previous.order) === JSON.stringify(order)
-        ? previous.status : 'conflict'
+      const codes = Object.keys(order)
+      const same = codes.length === Object.keys(previous.order).length
+        && codes.every(code => previous.order[code] === order[code])
+      return same ? previous.status : 'conflict'
     }
     const record = { order, status: 'waiting' }
     this.#records.set(ticket, record)
@@ -67,11 +71,10 @@ export class KitRoom {
 
   fill() {
     const booked = []
-    this.#waiting.forEach((ticket, index) => {
-      if (this.#book(this.#records.get(ticket))) {
-        this.#waiting.splice(index, 1)
-        booked.push(ticket)
-      }
+    this.#waiting = this.#waiting.filter(ticket => {
+      if (!this.#book(this.#records.get(ticket))) return true
+      booked.push(ticket)
+      return false
     })
     return booked
   }
@@ -79,7 +82,7 @@ export class KitRoom {
   cancel(ticket) {
     const record = this.#records.get(ticket)
     if (record.status === 'booked') {
-      this.deliver(Object.fromEntries(this.#parts(record.order)))
+      this.deliver(Object.fromEntries(record.parts))
     } else if (record.status === 'waiting') {
       this.#waiting.splice(this.#waiting.indexOf(ticket), 1)
     }
