@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cabin tab · Trip ledger</title>
+<style>
+:root{--ink:#203f37;--green:#215946;--rust:#a63e1e;--muted:#626961;--line:#dcd8c8;--paper:#fffcf2}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f3eedf radial-gradient(#ad92602b .7px,transparent .85px) 0 0/6px 6px;font:16px/1.45 "Segoe UI",sans-serif;overflow-wrap:anywhere}
+main{width:min(1040px,94%);margin:30px auto}
+header,.row,.actions,.entry,.person{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:12px 8px 24px}
+h1,h2,.money{font-family:Georgia,serif;margin:0;line-height:1.1}
+h1{font-size:clamp(44px,7vw,76px);letter-spacing:-.055em}
+h2{font-size:27px;letter-spacing:-.035em}
+.kicker,th,.tag{font-size:11px;font-weight:750;letter-spacing:.14em;text-transform:uppercase}
+.kicker{color:var(--rust);margin-bottom:5px}
+.land{position:relative;width:230px;height:90px;overflow:hidden;flex:none;border-bottom:2px solid}
+.land i{position:absolute;bottom:0;display:block}
+.sun{width:52px;height:52px;background:#ed9957;border-radius:50%;right:53px;top:1px}
+.hill{background:#9eaf94;inset:0;clip-path:polygon(0 100%,32% 17%,46% 51%,57% 28%,100% 100%)}
+.tree{width:42px;height:75px;background:var(--ink);clip-path:polygon(50% 0,79% 40%,67% 40%,91% 66%,75% 66%,100% 91%,55% 91%,55% 100%,45% 100%,45% 91%,0 91%,25% 66%,9% 66%,33% 40%,21% 40%)}
+.house{left:90px;width:66px;height:32px;background:repeating-linear-gradient(#cd653d 0 5px,#944728 5px 6px)}
+.house:before,.house:after{content:"";position:absolute}
+.house:before{width:82px;height:32px;left:-8px;top:-32px;background:var(--ink);clip-path:polygon(28% 0,72% 0,100% 100%,0 100%)}
+.house:after{width:13px;height:23px;bottom:0;left:10px;background:var(--ink);box-shadow:30px -5px 0 -5px #ffdf90,39px -5px 0 -5px #ffdf90}
+.grid,.stack{display:grid;align-items:start;gap:20px;min-width:0}
+.grid{grid-template-columns:1fr 1.06fr}
+section,dialog{min-width:0;background:var(--paper);padding:24px;border:1px solid #d6cfba;border-radius:13px;box-shadow:0 3px 0 #dacfb888,0 8px 20px #59422209}
+section> .row,section>h2,dialog h2{margin-bottom:18px}
+.tag{background:#ede9db;padding:4px 10px;border-radius:20px}
+p{margin:8px 0 0;color:var(--muted);font-size:14px}
+button,input,select{font:inherit;color:inherit;border-radius:8px;min-width:0}
+button{background:var(--green);color:white;border:0;min-height:44px;padding:9px 16px;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.5;cursor:default}
+.text{background:none;color:var(--green);padding:6px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+input,select{width:100%;padding:10px 11px;background:#fffef9;border:1px solid #bcbbaa;height:46px;font-weight:400}
+:focus-visible{outline:3px solid #2466be;outline-offset:3px}
+label,legend{font-size:14px;font-weight:650}
+label input,label select{display:block;margin-top:5px;font-size:16px}
+.pair{display:grid;grid-template-columns:1.1fr 1fr;gap:12px;margin:14px 0}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{padding:0}
+#shares{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0 18px}
+#shares label{display:flex;align-items:center;gap:7px;border-radius:8px;border:1px solid var(--line);padding:9px;cursor:pointer;max-width:100%}
+#shares label:has(:checked){background:#e6eddf;border-color:#99ad95}
+input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--green);flex:none}
+.actions button{flex:auto}
+.error,.owe{color:var(--rust)}
+.error:empty,[hidden]{display:none}
+.person,.entry,li{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.person{justify-content:start;gap:12px}
+.person button{margin-left:auto}
+.badge{border-radius:50%;background:#efd9bc;width:34px;line-height:34px;text-align:center;flex:none;font-weight:bold}
+.person:nth-child(even) .badge{background:#d4e3d7}
+.summary{border-top:5px solid var(--green)}
+.money{font-size:36px;font-weight:bold;letter-spacing:-.04em}
+table{border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums;margin-top:18px}
+th,td{padding:12px 0;border-bottom:1px solid var(--line)}
+th{color:var(--muted);letter-spacing:.08em}
+td:first-child,th:first-child{text-align:left;width:28%}
+td:last-child{font-weight:bold;color:var(--green)}
+td small{display:block;font-size:12px;font-weight:600}
+ol{padding-left:24px;margin:0}
+li::marker{color:var(--rust);font-weight:bold}
+li strong,.entry strong{white-space:nowrap}
+.entry{align-items:baseline}
+.entry p{margin:3px 0}
+.entry button{margin-right:10px}
+dialog{width:min(400px,92%);color:inherit}
+dialog::backdrop{background:#132e2899}
+dialog .actions{margin-top:18px}
+.danger{background:var(--rust)}
+footer{text-align:center;font-size:13px;color:var(--muted);margin:26px}
+@media(max-width:850px){
+main{max-width:560px;margin:12px auto}
+.grid{grid-template-columns:100%}
+.stack,.grid{gap:14px}
+section{padding:18px}
+header{padding:6px 4px 16px}
+.land{zoom:.56}
+h2{font-size:25px}
+.money{font-size:29px}
+table{font-size:14px;table-layout:fixed}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><div class="kicker">Shared trip ledger</div><h1>Cabin tab</h1></div>
+<div class="land" aria-hidden="true"><i class="sun"></i><i class="hill"></i><i class="tree" style="left:8px;height:48px"></i><i class="tree" style="left:34px"></i><i class="house"></i><i class="tree" style="left:178px;height:60px"></i></div>
+</header>
+<p role="alert" class="error" id="storage"></p>
+<div class="grid">
+<div class="stack">
+<section>
+<div class="row"><h2>The crew</h2><span class="tag" id="count"></span></div>
+<form id="join">
+<div class="row"><input id="name" placeholder="Person’s name" aria-label="Person’s name" autocomplete="off"><button>Add</button></div>
+<p class="error" role="alert" id="nameError"></p>
+</form>
+<div id="people"></div>
+</section>
+<section id="editor">
+<h2 id="heading">New expense</h2>
+<form id="expense">
+<label>What was it for?<input id="label" placeholder="e.g. Groceries" autocomplete="off"></label>
+<div class="pair">
+<label>Paid by<select id="payer"></select></label>
+<label>Amount ($)<input id="amount" inputmode="decimal" placeholder="0.00" autocomplete="off"></label>
+</div>
+<fieldset><legend>Shared by</legend><div id="shares"></div></fieldset>
+<div class="actions"><button type="button" class="text" id="cancel" hidden>Cancel</button><button id="save">+ Add expense</button></div>
+<p class="error" role="alert" id="expenseError"></p>
+</form>
+</section>
+</div>
+<div class="stack">
+<section class="summary">
+<div class="row"><h2>Trip total</h2><span id="total" class="money"></span></div>
+<table aria-label="Balances"><thead><tr><th>Person</th><th>Paid</th><th>Share</th><th>Net</th></tr></thead><tbody id="balances"></tbody></table>
+<p id="empty">Add your crew to start tracking balances.</p>
+</section>
+<section>
+<div class="row"><h2>Settle up</h2><span class="tag">Suggested</span></div>
+<ol id="steps"></ol><p id="even">All square. Nobody owes anything.</p>
+</section>
+<section>
+<div class="row"><h2>Expenses</h2><span class="tag" id="entries"></span></div>
+<div id="history"></div>
+</section>
+</div>
+</div>
+<footer>Saved in this browser on this device</footer>
+</main>
+<dialog id="modal" aria-labelledby="title">
+<form id="confirm">
+<h2 id="title"></h2>
+<input id="rename" aria-label="New name" autocomplete="off">
+<p id="question"></p><p role="alert" class="error" id="modalError"></p>
+<div class="actions"><button type="button" class="text" id="dismiss">Cancel</button><button id="accept"></button></div>
+</form>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const key = 'cabin-tab-v1';
+let people = [], expenses = [], editing = null;
+function storageWarning(){
+  $('storage').textContent = 'Browser storage unavailable. Changes may be lost on reload.';
+  document.querySelector('footer').hidden = true;
+}
+try {
+  const data = localStorage.getItem(key);
+  if(data) ({people, expenses} = JSON.parse(data));
+} catch { storageWarning(); }
+
+function element(tag, text, className=''){
+  const node = document.createElement(tag);
+  node.textContent = text;
+  node.className = className;
+  return node;
+}
+function action(text, run, style=''){
+  const button = element('button',text,'text '+style);
+  button.onclick = run;
+  return button;
+}
+const money = cents => '$'+Math.floor(cents/100)+'.'+String(cents%100).padStart(2,'0');
+
+function checkName(name, except){
+  if(!name) return 'Enter a name.';
+  if(people.some((p,i)=> i!==except && p.toLowerCase()===name.toLowerCase()))
+    return 'That name is already in the crew.';
+  return '';
+}
+
+$('join').onsubmit = event => {
+  event.preventDefault();
+  const name = $('name').value.trim();
+  const error = checkName(name);
+  $('nameError').textContent = error;
+  if(!error){
+    people.push(name);
+    $('name').value = '';
+    update();
+  }
+  $('name').focus();
+};
+
+function confirmChange(index, remove=false){
+  const input = $('rename');
+  $('title').textContent = remove ? 'Delete expense?' : 'Rename person';
+  $('accept').textContent = remove ? 'Delete' : 'Save name';
+  $('accept').className = remove ? 'danger' : '';
+  input.hidden = remove;
+  input.value = remove ? '' : people[index];
+  $('question').textContent = remove ? expenses[index].label+' · '+money(expenses[index].cents) : '';
+  $('modalError').textContent = '';
+  $('confirm').onsubmit = event => {
+    event.preventDefault();
+    const name = input.value.trim();
+    if(!remove){
+      const error = checkName(name,index);
+      $('modalError').textContent = error;
+      if(error){ input.focus(); return; }
+      people[index] = name;
+    } else {
+      expenses.splice(index,1);
+      if(editing===index) resetEditor();
+      else if(editing!==null && editing>index) editing--;
+    }
+    $('modal').close();
+    update();
+    if(!remove) $('people').children[index].querySelector('button').focus();
+    else ($('history').children[index]?.querySelector('button') || $('label')).focus();
+  };
+  $('modal').showModal();
+  if(!remove) input.select();
+}
+$('dismiss').onclick = () => $('modal').close();
+
+function selected(){
+  return Array.from($('shares').querySelectorAll(':checked'),box=>Number(box.value));
+}
+function choices(payer, shared){
+  $('payer').replaceChildren();
+  $('shares').replaceChildren();
+  $('save').disabled = !people.length;
+  if(!people.length) $('shares').append(element('p','Add a person above to log an expense.'));
+  people.forEach((name,i)=>{
+    $('payer').add(new Option(name,i));
+    const label = element('label','');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = i;
+    box.checked = shared.includes(i);
+    label.append(box,name);
+    $('shares').append(label);
+  });
+  $('payer').value = payer || '0';
+}
+function resetEditor(){
+  editing = null;
+  $('heading').textContent = 'New expense';
+  $('save').textContent = '+ Add expense';
+  $('cancel').hidden = true;
+  $('label').value = $('amount').value = $('expenseError').textContent = '';
+  choices(0,people.map((_,i)=>i));
+}
+function edit(index){
+  editing = index;
+  const item = expenses[index];
+  $('heading').textContent = 'Edit expense';
+  $('cancel').hidden = false;
+  $('save').textContent = 'Save changes';
+  $('label').value = item.label;
+  $('amount').value = money(item.cents).slice(1);
+  $('expenseError').textContent = '';
+  choices(item.payer,item.shared);
+  $('label').focus();
+  $('editor').scrollIntoView({block:'center'});
+}
+$('cancel').onclick = () => { resetEditor(); $('label').focus(); };
+
+$('expense').onsubmit = event => {
+  event.preventDefault();
+  const label = $('label').value.trim(), raw = $('amount').value.trim();
+  const payer = Number($('payer').value), shared = selected();
+  const [whole, fraction=''] = raw.split('.');
+  const cents = Number(whole)*100 + Number(fraction.padEnd(2,'0'));
+  function fail(message,field){
+    $('expenseError').textContent = message;
+    field?.focus();
+  }
+  if(!label) return fail('Enter an expense label.', $('label'));
+  if(!people[payer]) return fail('Choose who paid.', $('payer'));
+  if(!/^(?:\d+|\d*\.\d{1,2})$/.test(raw) || cents<1 || cents>999999)
+    return fail('Enter $0.01 to $9999.99 using digits and up to two decimal places.', $('amount'));
+  if(!shared.length) return fail('Select at least one person who shared this expense.', $('shares').querySelector('input'));
+  expenses[editing ?? expenses.length] = {label,payer,shared,cents};
+  resetEditor();
+  update();
+  $('label').focus();
+};
+
+function renderLedger(){
+  const paid = people.map(()=>0), shares = people.map(()=>0);
+  $('history').replaceChildren();
+  $('entries').textContent = expenses.length;
+  if(!expenses.length) $('history').append(element('p','No expenses yet.'));
+  expenses.forEach(({label,cents,payer,shared},index)=>{
+    paid[payer] += cents;
+    // Checkbox order is group order, including after an edit.
+    const base = Math.floor(cents/shared.length);
+    shared.forEach((id,i)=> shares[id] += base + Number(i<cents%shared.length));
+    const row = element('div','','entry'), info = element('div','');
+    info.append(element('b',label),element('p','Paid by '+people[payer]),
+      element('p','Shared by '+shared.map(i=>people[i]).join(', ')),
+      action('Edit',()=>edit(index)),action('Delete',()=>confirmChange(index,true),'owe'));
+    row.append(info,element('strong',money(cents)));
+    $('history').prepend(row);
+  });
+  $('total').textContent = money(paid.reduce((sum,n)=>sum+n,0));
+  $('balances').replaceChildren();
+  $('empty').hidden = !!people.length;
+  const net = paid.map((value,i)=>value-shares[i]);
+  people.forEach((name,i)=>{
+    const row = element('tr',''), value = net[i];
+    const balance = element('td',money(Math.abs(value)));
+    balance.append(element('small',value<0?'owes':value>0?'gets back':'even'));
+    if(value<0) balance.style.color = 'var(--rust)';
+    row.append(element('td',name),element('td',money(paid[i])),element('td',money(shares[i])),balance);
+    $('balances').append(row);
+  });
+  $('steps').replaceChildren();
+  // Strict comparisons preserve the earliest member on ties.
+  while(net.length){
+    let from = 0, to = 0;
+    net.forEach((value,i)=>{
+      if(value<net[from]) from = i;
+      if(value>net[to]) to = i;
+    });
+    if(net[from]>=0) break;
+    const amount = Math.min(-net[from],net[to]);
+    net[from] += amount;
+    net[to] -= amount;
+    const row = element('li',''), line = element('div','','row');
+    line.append(element('span',people[from]+' pays '+people[to]),element('strong',money(amount)));
+    row.append(line);
+    $('steps').append(row);
+  }
+  $('even').hidden = !!$('steps').children.length;
+}
+
+function render(){
+  const previousCount = $('payer').options.length;
+  const shared = selected();
+  if(editing===null && shared.length===previousCount && people.length>previousCount)
+    shared.push(previousCount);
+  choices($('payer').value,shared);
+  $('count').textContent = people.length;
+  $('people').replaceChildren();
+  people.forEach((name,i)=>{
+    const row = element('div','','person');
+    row.append(element('span',Array.from(name)[0].toUpperCase(),'badge'),
+      element('b',name),action('Rename',()=>confirmChange(i)));
+    $('people').append(row);
+  });
+  renderLedger();
+}
+function update(){
+  try { localStorage.setItem(key,JSON.stringify({people,expenses})); }
+  catch { storageWarning(); }
+  render();
+}
+resetEditor();
+render();
+</script>
+</body>
+</html>
