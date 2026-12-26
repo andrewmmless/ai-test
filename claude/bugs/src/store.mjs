@@ -4,7 +4,7 @@ export function createStore(items = []) {
   const history = [];
 
   function change(edit) {
-    history.push({ ...state, items: [...state.items] });
+    history.push(structuredClone(state));
     edit(state);
   }
 
