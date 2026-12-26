@@ -3,7 +3,8 @@
 Temporary. **This repo is public: nothing personal goes in it.** The grading answers are kept elsewhere.
 
 ## The plan
-Each AI writes a 100-point test, and both AIs take both tests.
+Each AI writes a 100-point test on its stronger model (Claude Opus, ChatGPT Astra). Both AIs then take both tests on their
+everyday model (Claude Sonnet medium, ChatGPT Sol medium).
 
 | | `claude/` (Claude wrote it) | `chatgpt/` (ChatGPT writes it) |
 |---|---|---|
@@ -14,7 +15,7 @@ Each AI writes a 100-point test, and both AIs take both tests.
 That's 6 runs on each AI. Do them in any order, on any day. Always use a new chat.
 
 ## Set up (once)
-- [ ] In Codex, select this repo, set Sol to high, and paste: `Do what chatgpt/MAKE-TEST.md says.`
+- [ ] In Codex, right after a 5-hour reset, select this repo, set Astra to medium, and paste: `Do what chatgpt/MAKE-TEST.md says.`
 - [ ] **STOP.** Copy the answer key from its reply into your notes. Never paste it into a test chat.
 
 ## Every run
@@ -29,7 +30,7 @@ If it hits the limit, write that down, say "continue" after the reset, and add u
 ```
 Do what claude/1-bugs.md says.
 ```
-**Part 3:** a temporary chat in ChatGPT, an incognito chat in Claude, on the model you'd normally use for school. Paste the box
+**Part 3:** a temporary chat in ChatGPT, an incognito chat in Claude, on Sonnet medium and Sol medium. Paste the box
 from the file.
 
 Notes, one line for each run:
