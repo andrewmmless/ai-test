@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cabin tab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1000px;padding:24px 14px 60px;background:#f3eddf;color:#253f37;font:16px/1.5 system-ui;overflow-wrap:anywhere}
+header,article,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{border-bottom:3px double;padding:0 4px 16px}
+h1,h2{font-family:Georgia,serif;margin:0}
+h1{font-size:clamp(36px,7vw,62px);letter-spacing:-2px}
+h2{font-size:25px;margin-bottom:14px}
+small,summary{color:#795038}
+small{display:block;font-weight:600}
+main{display:grid;gap:18px;margin-top:20px;align-items:start}
+section{background:#fffcf3;border:1px solid #d9cfbb;border-radius:12px;padding:18px;box-shadow:0 3px #ded5c3;margin-bottom:18px}
+div,section,form,input,select{min-width:0}
+input,select,button{font:inherit;color:inherit;border:1px solid #afa896;background:white;border-radius:7px;padding:10px}
+input,select{width:100%}
+button,summary{cursor:pointer;font-weight:600}
+button{background:#245847;color:white;border:0;flex:none}
+button:hover{filter:brightness(.89)}
+:focus-visible{outline:3px solid #c55220;outline-offset:3px}
+label,legend{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+fieldset{padding:0;margin:14px 0;border:0;min-width:0}
+#shares,#people{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#shares label,details{padding:8px;background:#eee9d9;border-radius:6px;margin:0;max-width:100%}
+input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:#245847}
+article{border-top:1px solid #dfd8c7;padding:13px 0;flex-wrap:wrap}
+article div:first-child{flex:1}
+article button,#cancel{background:#efe8d8;color:#754126}
+#settle{background:#214c40;color:#fff9e7}
+#settle article{border-color:#54766a}
+strong,b,output{font-variant-numeric:tabular-nums}
+output{font:bold 23px Georgia}
+[role=alert],.due{color:#a43d20}
+@media(min-width:760px){main{grid-template-columns:2fr 3fr}}
+</style>
+<header><h1>Cabin tab</h1><div><small>Trip total</small><output id="total"></output></div></header>
+<p id="storage" role="alert"></p>
+<main>
+<div>
+<section>
+<h2>Who's here?</h2>
+<form id="group" class="row"><input id="person" placeholder="Name" aria-label="New member"><button>Add</button></form>
+<div id="people"></div>
+<div id="nameError" role="alert"></div>
+</section>
+<section id="editor">
+<h2 id="heading">Add expense</h2>
+<form id="expense">
+<label for="item">What was it?</label><input id="item" placeholder="Dinner">
+<div class="row">
+<div style="flex:1"><label for="payer">Paid by</label><select id="payer"></select></div>
+<div style="flex:1"><label for="amount">Amount ($)</label><input id="amount" inputmode="decimal" placeholder="0.00"></div>
+</div>
+<fieldset><legend>Shared by</legend><div id="shares"></div></fieldset>
+<p id="error" role="alert"></p>
+<button id="save">Add expense</button> <button type="button" id="cancel" hidden>Cancel</button>
+</form>
+</section>
+</div>
+<div>
+<section id="settle"><h2>Suggested payments</h2><div id="steps"></div></section>
+<section><h2>Balances</h2><div id="balances"></div></section>
+<section><h2>Expenses</h2><div id="historyList"></div></section>
+</div>
+</main>
+<script>
+const get = id => document.getElementById(id)
+const key = 'cabin-tab-v1'
+let names = [], entries = [], editing = null
+function warn() {
+  get('storage').textContent = 'Storage unavailable. Changes may be lost on reload.'
+}
+try {
+  const data = JSON.parse(localStorage.getItem(key))
+  if (data) ({names, entries} = data)
+} catch { warn() }
+
+function persist() {
+  try {
+    localStorage.setItem(key, JSON.stringify({names,entries}))
+  } catch { warn() }
+  render()
+}
+function add(parent, tag, text = '') {
+  const node = document.createElement(tag)
+  node.textContent = text
+  parent.append(node)
+  return node
+}
+function validateName(value, index) {
+  if (!value) return 'Enter a name.'
+  if (names.some((name,i) => i !== index && name.toLowerCase() === value.toLowerCase()))
+    return 'That name is already in the group.'
+  return ''
+}
+get('group').onsubmit = event => {
+  event.preventDefault()
+  const field = get('person')
+  const name = field.value.trim()
+  const message = validateName(name)
+  get('nameError').textContent = message
+  if (message) return
+  names.push(name)
+  field.value = ''
+  persist()
+  field.focus()
+}
+function showPeople() {
+  const payer = get('payer')
+  const previous = payer.value
+  const selected = Array.from(get('shares').querySelectorAll('input'), box => box.checked)
+  for (const id of ['people','payer','shares']) get(id).replaceChildren()
+  names.forEach((name,i) => {
+    const details = add(get('people'),'details')
+    add(details,'summary',name).title = 'Rename'
+    const form = add(details,'form')
+    const field = add(form,'input')
+    field.value = name
+    field.setAttribute('aria-label','Rename ' + name)
+    add(form,'button','Rename')
+    const feedback = add(form,'div')
+    feedback.setAttribute('role','alert')
+    form.onsubmit = event => {
+      event.preventDefault()
+      const value = field.value.trim()
+      feedback.textContent = validateName(value,i)
+      if (feedback.textContent) return
+      names[i] = value
+      persist()
+      get('people').children[i].firstChild.focus()
+    }
+    add(payer,'option',name).value = i
+    const label = add(get('shares'),'label')
+    const box = add(label,'input')
+    box.type = 'checkbox'
+    box.checked = selected[i] ?? (editing === null)
+    label.append(' ' + name)
+  })
+  if (previous) payer.value = previous
+  if (!names.length) get('shares').textContent = 'Add people first.'
+}
+function edit(index) {
+  editing = index
+  const entry = entries[index]
+  get('heading').textContent = entry ? 'Edit expense' : 'Add expense'
+  get('save').textContent = entry ? 'Save changes' : 'Add expense'
+  get('cancel').hidden = !entry
+  get('item').value = entry?.label ?? ''
+  get('amount').value = entry ? (entry.cents / 100).toFixed(2) : ''
+  get('payer').value = entry?.paid ?? 0
+  get('shares').querySelectorAll('input').forEach((box,i) => {
+    box.checked = !entry || entry.members.includes(i)
+  })
+  get('error').textContent = ''
+  get('item').focus()
+}
+get('cancel').onclick = () => edit(null)
+get('expense').onsubmit = event => {
+  event.preventDefault()
+  const label = get('item').value.trim()
+  const raw = get('amount').value
+  const paid = get('payer').selectedIndex
+  const members = names.map((_,i) => i).filter(i => get('shares').children[i].firstChild.checked)
+  const cents = Math.round(Number(raw) * 100)
+  const error = get('error')
+  if (!label) return error.textContent = 'Enter an expense description.'
+  if (paid < 0) return error.textContent = 'Add a person to pay first.'
+  if (!/^(?:\d+|\d*\.\d{1,2})$/.test(raw) || cents < 1 || cents > 999999)
+    return error.textContent = 'Enter $0.01 to $9,999.99 using digits and at most two decimal places.'
+  if (!members.length) return error.textContent = 'Choose at least one person to share this expense.'
+  entries[editing ?? entries.length] = {label,paid,cents,members}
+  persist()
+  edit(null)
+}
+const money = cents => '$' + (cents / 100).toFixed(2)
+function render() {
+  showPeople()
+  const history = get('historyList'), balances = get('balances'), steps = get('steps')
+  history.textContent = entries.length ? '' : 'No expenses yet.'
+  balances.textContent = names.length ? '' : 'Add your first person to begin.'
+  steps.replaceChildren()
+  const paid = names.map(() => 0), share = names.map(() => 0)
+  entries.forEach((entry,index) => {
+    const {label,cents,members} = entry
+    paid[entry.paid] += cents
+    const row = add(history,'article')
+    const info = add(row,'div')
+    add(info,'b',label + ' · ' + money(cents))
+    add(info,'small',names[entry.paid] + ' paid')
+    const portions = members.map((id,i) => {
+      const part = Math.floor(cents / members.length) + Number(i < cents % members.length)
+      share[id] += part
+      return names[id] + ' ' + money(part)
+    })
+    add(info,'small','Shared by ' + portions.join(', '))
+    add(row,'button','Edit').onclick = () => edit(index)
+    add(row,'button','Delete').onclick = () => {
+      entries.splice(index,1)
+      if (editing === index) edit(null)
+      else if (editing > index) editing--
+      persist()
+    }
+  })
+  get('total').textContent = money(paid.reduce((sum,n) => sum+n,0))
+  const net = paid.map((amount,i) => amount - share[i])
+  names.forEach((name,i) => {
+    const row = add(balances,'article')
+    const info = add(row,'div')
+    add(info,'b',name)
+    add(info,'small','Paid ' + money(paid[i]) + ' · Share ' + money(share[i]))
+    const direction = net[i] < 0 ? 'Owes ' : net[i] > 0 ? 'Gets ' : 'Even '
+    add(row,'strong',direction + money(Math.abs(net[i]))).className = net[i] < 0 ? 'due' : ''
+  })
+  while (net.length) {
+    const debtor = net.indexOf(Math.min(...net))
+    if (!net[debtor]) break
+    const creditor = net.indexOf(Math.max(...net))
+    const transfer = Math.min(-net[debtor],net[creditor])
+    const row = add(steps,'article')
+    add(row,'div',names[debtor] + ' pays ' + names[creditor])
+    add(row,'strong',money(transfer))
+    net[debtor] += transfer
+    net[creditor] -= transfer
+  }
+  if (!steps.childElementCount) steps.textContent = 'All square. Nobody owes anything.'
+}
+render()
+</script>
+</html>
