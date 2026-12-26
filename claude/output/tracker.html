@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Assignments</title>
+<style>
+:root{--bg:#08090b;--panel:#101216;--line:#23272e;--text:#e6e8eb;--dim:#8d949e;--blue:#7d9cc0;--late:#d9707a;--soon:#d9a56c}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:660px;margin:0 auto;padding:20px 16px 130px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:2px solid var(--blue)}
+h1{margin:0;font-size:1.5rem;letter-spacing:-.02em}
+#todayLabel{color:var(--dim);font-size:.85rem}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,input[type=text],input[type=date]{min-height:40px;border-radius:4px}
+button{background:none;border:1px solid var(--line);padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button.primary{background:var(--blue);border-color:var(--blue);color:#071019;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input[type=text],input[type=date],select,textarea{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);padding:8px 10px;border-radius:4px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin:14px 0}
+.filters label{display:flex;align-items:center;gap:8px;color:var(--dim);min-width:0;max-width:100%}
+.filters select{width:auto;max-width:220px;color:var(--text)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);margin:0;flex:none}
+h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);margin:24px 0 2px;font-weight:600}
+h2.overdue{color:var(--late)}
+h2.today{color:var(--soon)}
+h2.tomorrow{color:var(--blue)}
+ul{list-style:none;margin:0;padding:0}
+.item{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 6px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.check{display:flex;justify-content:center;align-items:center;min-height:40px;cursor:pointer}
+.title{overflow-wrap:anywhere}
+.meta{font-size:.85rem;color:var(--dim);overflow-wrap:anywhere}
+.meta b{color:var(--blue);font-weight:600}
+.overdue .when{color:var(--late);font-weight:700}
+.today .when{color:var(--soon);font-weight:700}
+.tomorrow .when{color:var(--blue);font-weight:700}
+.item.done .title{text-decoration:line-through;color:var(--dim)}
+.row-actions{display:flex}
+.row-actions button{border-color:transparent;color:var(--dim);padding:6px 8px;font-size:.85rem}
+.row-actions button:hover{color:var(--text);border-color:var(--line)}
+.empty{color:var(--dim);padding:36px 0;text-align:center}
+#warning{border:1px solid var(--late);color:var(--late);padding:10px 12px;border-radius:4px;margin-top:12px}
+dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-top:2px solid var(--blue);border-radius:6px;padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.72)}
+dialog h3{margin:0 0 12px;font-size:1.1rem}
+.field{display:block;margin-bottom:12px;color:var(--dim);font-size:.85rem}
+.field input,.field textarea{margin-top:4px;color:var(--text);font-size:1rem}
+textarea{resize:vertical;min-height:150px}
+.inline{display:flex;gap:10px;align-items:center;min-height:40px}
+.buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:14px}
+.error{color:var(--late);margin:8px 0 0;font-size:.9rem}
+#preview{margin-top:12px;font-size:.9rem;overflow-wrap:anywhere}
+#preview h4{margin:12px 0 4px;font-size:.85rem}
+#preview h4.bad{color:var(--late)}
+#preview li{padding:5px 0;border-bottom:1px solid var(--line)}
+#preview small{color:var(--dim);display:block}
+#toast{position:fixed;left:12px;right:12px;bottom:12px;max-width:636px;margin:0 auto;display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--blue);border-radius:6px;padding:8px 8px 8px 14px}
+#toast span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Assignments</h1>
+      <div id="todayLabel"></div>
+    </div>
+    <div class="actions">
+      <button type="button" id="pasteBtn">Paste syllabus</button>
+      <button type="button" id="addBtn" class="primary">Add assignment</button>
+    </div>
+  </header>
+  <div id="warning" role="alert" hidden></div>
+  <div class="filters">
+    <label>Class <select id="classFilter"></select></label>
+    <label><input type="checkbox" id="showDone"> <span id="doneLabel">Show done</span></label>
+  </div>
+  <div id="list"></div>
+</main>
+
+<dialog id="editDialog" aria-labelledby="editHeading">
+  <form id="editForm" novalidate>
+    <h3 id="editHeading">Add assignment</h3>
+    <label class="field">Class<input type="text" id="fClass" maxlength="60" list="classList" autocomplete="off"></label>
+    <datalist id="classList"></datalist>
+    <label class="field">Title<input type="text" id="fTitle" maxlength="200" autocomplete="off"></label>
+    <label class="field">Due date<input type="date" id="fDue" min="2000-01-01" max="2099-12-31"></label>
+    <label class="inline"><input type="checkbox" id="fWeekly"> Repeats weekly</label>
+    <p class="error" id="editError" role="alert" hidden></p>
+    <div class="buttons">
+      <button type="button" data-close>Cancel</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pasteDialog" aria-labelledby="pasteHeading">
+  <h3 id="pasteHeading">Paste syllabus</h3>
+  <label class="field">One assignment per line: class, title, date
+    <textarea id="pasteText" spellcheck="false" placeholder="CS 201 | Program 1 | Jan 29"></textarea>
+  </label>
+  <div id="preview" aria-live="polite"></div>
+  <div class="buttons">
+    <button type="button" data-close>Close</button>
+    <button type="button" id="checkBtn">Check text</button>
+    <button type="button" id="importBtn" class="primary" disabled>Add</button>
+  </div>
+</dialog>
+
+<div id="toast" role="status" hidden>
+  <span id="toastText"></span>
+  <button type="button" id="undoBtn">Undo</button>
+  <button type="button" id="toastClose" aria-label="Dismiss">✕</button>
+</div>
+
+<script>
+"use strict";
+const KEY = "assignment-tracker-v1";
+const $ = id => document.getElementById(id);
+
+/* ---------- dates: stored as YYYY-MM-DD, compared as strings ---------- */
+const pad = n => String(n).padStart(2, "0");
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function makeISO(y, m, d) {
+  const t = new Date(Date.UTC(y, m - 1, d));
+  if (y < 2000 || y > 2099 || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
+  return `${y}-${pad(m)}-${pad(d)}`;
+}
+const toUTC = iso => Date.parse(iso + "T00:00:00Z");
+const addDays = (iso, n) => new Date(toUTC(iso) + n * 864e5).toISOString().slice(0, 10);
+const daysFrom = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 864e5);
+const validISO = s => typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s) &&
+  makeISO(+s.slice(0, 4), +s.slice(5, 7), +s.slice(8)) === s;
+function niceDate(iso) {
+  const opts = { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" };
+  if (iso.slice(0, 4) !== todayISO().slice(0, 4)) opts.year = "numeric";
+  return new Date(toUTC(iso)).toLocaleDateString("en-US", opts);
+}
+
+/* ---------- storage ---------- */
+let items = [];
+function warn(message) { $("warning").textContent = message; $("warning").hidden = false; }
+const clean = s => String(s).replace(/\s+/g, " ").trim();
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+function load() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    if (raw === null) { items = []; return; }
+    const data = JSON.parse(raw);
+    if (!Array.isArray(data)) throw new Error("not a list");
+    items = data.filter(a => a && typeof a.id === "string" && typeof a.title === "string" &&
+      typeof a.cls === "string" && validISO(a.due));
+    if (items.length !== data.length) { backup(raw); warn("Some saved entries were damaged and are not shown. A copy of the old data was kept."); }
+  } catch (e) {
+    items = [];
+    if (raw !== null) { backup(raw); warn("Saved data couldn’t be read. A copy was kept in this browser."); }
+    else warn("This browser is blocking storage, so changes will be lost on reload.");
+  }
+}
+function backup(raw) { try { localStorage.setItem(KEY + "-backup-" + Date.now(), raw); } catch (e) {} }
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(items)); }
+  catch (e) { warn("Couldn’t save. This change will be lost on reload."); }
+}
+
+/* ---------- list ---------- */
+const classKey = s => clean(s).toLowerCase();
+function classNames() {
+  const map = new Map();
+  for (const a of items) if (!map.has(classKey(a.cls))) map.set(classKey(a.cls), a.cls);
+  return [...map].sort((a, b) => a[1].localeCompare(b[1], undefined, { numeric: true }));
+}
+
+function el(tag, props, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+}
+
+function render() {
+  const today = todayISO();
+  $("todayLabel").textContent = "Today is " + new Date(toUTC(today)).toLocaleDateString("en-US",
+    { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+
+  const names = classNames();
+  const selected = names.some(n => n[0] === $("classFilter").value) ? $("classFilter").value : "";
+  $("classFilter").replaceChildren(el("option", { value: "", textContent: "All classes" }),
+    ...names.map(([k, label]) => el("option", { value: k, textContent: label })));
+  $("classFilter").value = selected;
+  $("classList").replaceChildren(...names.map(n => el("option", { value: n[1] })));
+
+  const inClass = items.filter(a => !selected || classKey(a.cls) === selected);
+  const doneCount = inClass.filter(a => a.done).length;
+  $("doneLabel").textContent = `Show done (${doneCount})`;
+  const shown = inClass.filter(a => $("showDone").checked || !a.done)
+    .sort((a, b) => a.due.localeCompare(b.due) || a.cls.localeCompare(b.cls) || a.title.localeCompare(b.title));
+
+  const groups = new Map();
+  for (const a of shown) {
+    const n = daysFrom(today, a.due);
+    const g = a.done ? "done" : n < 0 ? "overdue" : n === 0 ? "today" : n === 1 ? "tomorrow" : n <= 7 ? "week" : "later";
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(a);
+  }
+  const headings = { overdue: "Overdue", today: "Today", tomorrow: "Tomorrow", week: "Next 7 days", later: "Later", done: "Done" };
+  const out = [];
+  for (const g of Object.keys(headings)) {
+    if (!groups.has(g)) continue;
+    out.push(el("h2", { className: g, textContent: headings[g] }),
+      el("ul", {}, ...groups.get(g).map(a => row(a, g, today))));
+  }
+  if (!out.length) out.push(el("p", { className: "empty", textContent:
+    items.length ? "Nothing left to do here." : "No assignments yet. Add one, or paste your syllabus." }));
+  $("list").replaceChildren(...out);
+}
+
+function row(a, group, today) {
+  const late = daysFrom(a.due, today);
+  let when = niceDate(a.due);
+  if (group === "overdue") when = `${late} day${late === 1 ? "" : "s"} late · ${when}`;
+  if (group === "today") when = "Due today";
+  if (group === "tomorrow") when = "Due tomorrow";
+
+  const box = el("input", { type: "checkbox", checked: a.done });
+  box.setAttribute("aria-label", `Done: ${a.cls} ${a.title}`);
+  box.dataset.focus = "check-" + a.id;
+  box.addEventListener("change", () => setDone(a, box.checked));
+
+  const edit = el("button", { type: "button", textContent: "Edit" });
+  edit.setAttribute("aria-label", `Edit ${a.cls} ${a.title}`);
+  edit.dataset.focus = "edit-" + a.id;
+  edit.addEventListener("click", () => openEdit(a));
+  const del = el("button", { type: "button", textContent: "Delete" });
+  del.setAttribute("aria-label", `Delete ${a.cls} ${a.title}`);
+  del.addEventListener("click", () => remove(a));
+
+  return el("li", { className: `item ${group}` },
+    el("label", { className: "check" }, box),
+    el("div", {},
+      el("div", { className: "title", textContent: a.title }),
+      el("div", { className: "meta" },
+        el("b", { textContent: a.cls }), " · ",
+        el("span", { className: "when", textContent: when }),
+        a.weekly ? " · weekly" : "")),
+    el("div", { className: "row-actions" }, edit, del));
+}
+
+function focusKey(key) {
+  const node = document.querySelector(`[data-focus="${CSS.escape(key)}"]`);
+  (node || $("addBtn")).focus();
+}
+
+/* ---------- done and weekly ---------- */
+const sameWork = (a, cls, title, due) => a.due === due && classKey(a.cls) === classKey(cls) && classKey(a.title) === classKey(title);
+
+function setDone(a, done) {
+  const boxes = [...document.querySelectorAll("#list input[type=checkbox]")];
+  const index = boxes.findIndex(b => b.dataset.focus === "check-" + a.id);
+  a.done = done;
+  if (done && a.weekly) {
+    const due = addDays(a.due, 7);
+    const exists = items.some(x => x.id === a.nextId || (x !== a && sameWork(x, a.cls, a.title, due)));
+    if (!exists && validISO(due)) {
+      const next = { id: newId(), cls: a.cls, title: a.title, due, weekly: true, done: false, auto: true };
+      a.nextId = next.id;
+      items.push(next);
+    }
+  } else if (!done && a.nextId) {
+    /* take back the automatic copy, unless it has been edited or finished */
+    items = items.filter(x => !(x.id === a.nextId && x.auto && !x.done));
+    if (!items.some(x => x.id === a.nextId)) delete a.nextId;
+  }
+  save();
+  render();
+  const left = document.querySelectorAll("#list input[type=checkbox]");
+  const same = document.querySelector(`[data-focus="check-${CSS.escape(a.id)}"]`);
+  (same || left[Math.min(index, left.length - 1)] || $("showDone")).focus();
+}
+
+/* ---------- delete and undo ---------- */
+let deleted = [];
+function remove(a) {
+  items = items.filter(x => x.id !== a.id);
+  deleted.push(a);
+  save();
+  render();
+  showToast();
+  $("undoBtn").focus();
+}
+function showToast() {
+  $("toast").hidden = !deleted.length;
+  if (!deleted.length) return;
+  $("toastText").textContent = `Deleted “${deleted[deleted.length - 1].title}”` +
+    (deleted.length > 1 ? ` (+${deleted.length - 1} more)` : "");
+}
+$("undoBtn").addEventListener("click", () => {
+  const a = deleted.pop();
+  if (!a) return;
+  if (!items.some(x => x.id === a.id)) items.push(a);
+  save();
+  render();
+  showToast();
+  if (deleted.length) $("undoBtn").focus(); else focusKey("check-" + a.id);
+});
+$("toastClose").addEventListener("click", () => { deleted = []; showToast(); $("addBtn").focus(); });
+
+/* ---------- add and edit ---------- */
+let editing = null;
+function openEdit(a) {
+  editing = a ? a.id : null;
+  $("editHeading").textContent = a ? "Edit assignment" : "Add assignment";
+  $("fClass").value = a ? a.cls : "";
+  $("fTitle").value = a ? a.title : "";
+  $("fDue").value = a ? a.due : "";
+  $("fWeekly").checked = a ? a.weekly : false;
+  $("editError").hidden = true;
+  $("editDialog").showModal();
+  $("fClass").focus();
+}
+$("addBtn").addEventListener("click", () => openEdit(null));
+$("editForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const cls = clean($("fClass").value), title = clean($("fTitle").value), due = $("fDue").value;
+  const problem = !cls ? "Enter a class." : !title ? "Enter a title." :
+    !validISO(due) ? "Enter a full, real date between 2000 and 2099." : "";
+  if (problem) { $("editError").textContent = problem; $("editError").hidden = false; return; }
+  const values = { cls, title, due, weekly: $("fWeekly").checked };
+  let a = items.find(x => x.id === editing);
+  if (a) { Object.assign(a, values); delete a.auto; }
+  else { a = { id: editing || newId(), done: false, ...values }; items.push(a); }
+  save();
+  $("editDialog").close();
+  /* never let a new or edited item vanish behind the class filter */
+  if ($("classFilter").value && $("classFilter").value !== classKey(cls)) $("classFilter").value = "";
+  render();
+  focusKey("edit-" + a.id);
+});
+
+/* ---------- syllabus ---------- */
+const MONTH = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\b\\.?";
+const DAY = "(\\d{1,2})(?:st|nd|rd|th)?";
+const DATE_PATTERNS = [
+  [`\\b(\\d{4})-(\\d{1,2})-(\\d{1,2})\\b`, m => [m[1], +m[2], +m[3]]],
+  [`\\b${MONTH}\\s*${DAY}\\b(?:,?\\s*(\\d{4})\\b)?`, m => [m[3], monthNumber(m[1]), +m[2]]],
+  [`\\b${DAY}\\s+${MONTH}(?:,?\\s*(\\d{4})\\b)?`, m => [m[3], monthNumber(m[2]), +m[1]]],
+  [`(?<![\\d/.])(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?(?![\\d/])`, m => [m[3], +m[1], +m[2]]]
+];
+function monthNumber(name) {
+  return "jan feb mar apr may jun jul aug sep oct nov dec".split(" ").indexOf(name.slice(0, 3).toLowerCase()) + 1;
+}
+function resolveDate(year, month, day) {
+  if (year) return makeISO(year.length === 2 ? 2000 + +year : +year, month, day);
+  const today = todayISO();
+  for (let y = +today.slice(0, 4), end = y + 8; y <= end; y++) {
+    const iso = makeISO(y, month, day);
+    if (iso && iso >= today) return iso;
+  }
+  return null;
+}
+function findDates(line) {
+  const found = [];
+  for (const [source, read] of DATE_PATTERNS) {
+    for (const m of line.matchAll(new RegExp(source, "gi"))) {
+      const start = m.index, end = start + m[0].length;
+      if (found.some(f => start < f.end && end > f.start)) continue;
+      const [year, month, day] = read(m);
+      found.push({ start, end, iso: resolveDate(year, month, day), hasYear: !!year, text: m[0] });
+    }
+  }
+  return found.sort((a, b) => a.start - b.start);
+}
+const trimPart = s => clean(s).replace(/\(\s*\)/g, "").replace(/^[\s,;:|.\-–—]+|[\s,;:|\-–—]+$/g, "");
+
+/* class first, then title: split on pipes or tabs, else after a course code or the first separator */
+function splitParts(text) {
+  const s = trimPart(text);
+  let parts = [s];
+  if (/[|\t]/.test(s)) parts = s.split(/[|\t]/);
+  else {
+    const m = s.match(/^([A-Za-z&]{2,8}[ -]?\d{2,4}[A-Za-z]?)[\s:,\-–—]+(.+)$/) ||
+      s.match(/^(.+?)(?:\s+[-–—]\s+|:\s+|\s*;\s*|\s*,\s*)(.+)$/);
+    if (m) parts = [m[1], m[2]];
+  }
+  return parts.map(trimPart).filter(Boolean);
+}
+
+function parseLine(raw) {
+  const line = raw.replace(/^\s*(?:[•*·▪‣]|-(?=\s)|\d{1,2}[.)](?=\s))\s*/, "").trim();
+  const fail = why => ({ raw: raw.trim(), why });
+  let dates = findDates(line);
+  if (!dates.length) return fail("no date found");
+  if (dates.length > 1) {
+    const due = dates.filter(d => /\bdue\b[\s:]*(?:on\s+|by\s+)?(?:[a-z]{3,9}day,?\s+|(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\.?,?\s+)?$/i.test(line.slice(0, d.start)));
+    if (due.length !== 1) return fail("more than one date");
+    dates = due;
+  }
+  const date = dates[0];
+  if (!date.iso) return fail(`“${date.text}” isn’t a real date`);
+  if (/^\s*(?:[-–—]|to\b|through\b)\s*\d/i.test(line.slice(date.end))) return fail("looks like a date range");
+
+  const before = line.slice(0, date.start)
+    .replace(/(?:[\s,(]+|^)(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?\.?,?\s*)?$/i, " ")
+    .replace(/(?:\bdue(?:\s+date)?(?:\s+(?:on|by))?|\bon|\bby)[\s:]*(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?\.?,?\s*)?$/i, "");
+  const after = trimPart(line.slice(date.end));
+  let parts = splitParts(before);
+  if (parts.length < 2) parts = parts.concat(splitParts(after));
+  else if (after) parts[parts.length - 1] += ", " + after; /* e.g. a time written after the date */
+  if (parts.length < 2) return fail("couldn’t tell the class from the title");
+  return { raw: raw.trim(), cls: parts[0], title: parts.slice(1).join(" - "), due: date.iso, hasYear: date.hasYear };
+}
+
+const lineKey = s => classKey(s).replace(/^(?:[•*·▪‣-]|\d{1,2}[.)])\s+/, "");
+
+function parseSyllabus(text) {
+  const found = [], unread = [];
+  const oldest = addDays(todayISO(), -180);
+  for (const raw of text.split(/\r\n|\r|\n/)) {
+    if (!raw.trim()) continue;
+    const r = parseLine(raw);
+    if (r.why) { unread.push(r); continue; }
+    r.src = lineKey(r.raw);
+    /* same line as before (even if since edited, or the date has passed), or same work */
+    r.duplicate = found.some(f => sameWork(f, r.cls, r.title, r.due)) || items.some(a =>
+      (a.src === r.src && a.due >= oldest) || sameWork(a, r.cls, r.title, r.due));
+    found.push(r);
+  }
+  return { found, unread };
+}
+
+let parsed = null;
+function resetPreview() {
+  parsed = null;
+  $("preview").replaceChildren();
+  $("importBtn").disabled = true;
+  $("importBtn").textContent = "Add";
+}
+function showPreview() {
+  parsed = parseSyllabus($("pasteText").value);
+  const fresh = parsed.found.filter(f => !f.duplicate);
+  const out = [];
+  if (parsed.unread.length) out.push(
+    el("h4", { className: "bad", textContent: `Couldn’t read (${parsed.unread.length}), these will not be added` }),
+    el("ul", {}, ...parsed.unread.map(u => el("li", {}, u.raw, el("small", { textContent: u.why })))));
+  if (parsed.found.length) out.push(
+    el("h4", { textContent: `Found (${parsed.found.length})` }),
+    el("ul", {}, ...parsed.found.map(f => el("li", {},
+      `${f.cls}: ${f.title}`,
+      el("small", { textContent: niceDate(f.due) + (f.due < todayISO() ? " · already past" : "") +
+        (f.duplicate ? " · already added, will be skipped" : "") })))));
+  if (!out.length) out.push(el("p", { textContent: "Paste some text first." }));
+  $("preview").replaceChildren(...out);
+  $("importBtn").disabled = !fresh.length;
+  $("importBtn").textContent = fresh.length ? `Add ${fresh.length}` : "Nothing new";
+}
+$("pasteBtn").addEventListener("click", () => { $("pasteDialog").showModal(); $("pasteText").focus(); });
+$("pasteText").addEventListener("input", resetPreview);
+$("checkBtn").addEventListener("click", showPreview);
+$("importBtn").addEventListener("click", () => {
+  if (!parsed) return;
+  for (const f of parsed.found) {
+    if (!f.duplicate) items.push({ id: newId(), cls: f.cls, title: f.title, due: f.due, weekly: false, done: false, src: f.src });
+  }
+  save();
+  $("classFilter").value = "";
+  render();
+  /* keep unread lines in the box so they can be fixed and checked again */
+  const left = parsed.unread.map(u => u.raw).join("\n");
+  $("pasteText").value = left;
+  resetPreview();
+  if (left) { showPreview(); $("pasteText").focus(); }
+  else $("pasteDialog").close();
+});
+
+/* ---------- wiring ---------- */
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
+$("classFilter").addEventListener("change", () => { render(); $("classFilter").focus(); });
+$("showDone").addEventListener("change", render);
+window.addEventListener("storage", e => { if (e.key === KEY || e.key === null) { load(); resetPreview(); render(); } });
+let shownDay = todayISO();
+function checkDay() { if (todayISO() !== shownDay) { shownDay = todayISO(); resetPreview(); render(); } }
+setInterval(checkDay, 60000);
+document.addEventListener("visibilitychange", checkDay);
+load();
+render();
+</script>
+</body>
+</html>
