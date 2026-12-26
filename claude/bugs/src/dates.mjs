@@ -7,7 +7,7 @@ export function toDay(date) {
 
 export function addDays(day, count) {
   const [year, month, date] = day.split('-').map(Number);
-  return toDay(new Date(new Date(year, month - 1, date).getTime() + count * 24 * 60 * 60 * 1000));
+  return toDay(new Date(year, month - 1, date + count));
 }
 
 export function weekday(day) {

@@ -50,3 +50,51 @@ test('import', () => {
   assert.equal(merged.length, 1);
   assert.equal(merged[0].due, '2027-01-29');
 });
+
+test('drop lowest leaves out the lowest percent, not the fewest points', () => {
+  const scores = [{ earned: 9, possible: 10 }, { earned: 50, possible: 100 }];
+  assert.equal(categoryPercent({ dropLowest: true, scores }), 90);
+});
+
+test('weekly items keep their weekday when the clocks change', () => {
+  const zone = process.env.TZ;
+  process.env.TZ = 'America/Chicago';
+  try {
+    assert.equal(new Date(2026, 9, 26).getTimezoneOffset(), 300);
+    assert.deepEqual(weeklyDates('2026-10-26', 3), ['2026-10-26', '2026-11-02', '2026-11-09']);
+    assert.deepEqual(weeklyDates('2027-03-08', 3), ['2027-03-08', '2027-03-15', '2027-03-22']);
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+});
+
+test('undo restores an edited item', () => {
+  const store = createStore([{ id: 1, course: 'CS 201', title: 'Program 1', done: false }]);
+  const before = structuredClone(store.items);
+  store.edit(1, { done: true });
+  assert.equal(store.items[0].done, true);
+  store.undo();
+  assert.deepEqual(store.items, before);
+});
+
+test('import changes only the due date of a match', () => {
+  const existing = [{ id: 1, course: 'CS 201', title: 'Program 1', due: '2027-01-29', done: true, notes: 'Use a heap' }];
+  const { items } = parseLines('cs 201 | PROGRAM 1 | 2027-02-05');
+  assert.deepEqual(mergeItems(existing, items), [{ ...existing[0], due: '2027-02-05' }]);
+});
+
+test('import ignores extra spaces inside names', () => {
+  const existing = [{ id: 1, course: 'CS 201', title: 'Program 1', due: null, done: false, notes: '' }];
+  const { items } = parseLines('CS  201 | Program   1 | 2027-02-05');
+  assert.equal(mergeItems(existing, items).length, 1);
+});
+
+test('the needed final score reaches the target while other work is ungraded', () => {
+  const homework = { name: 'Homework', weight: 30, scores: [{ earned: 88, possible: 100 }] };
+  const project = { name: 'Project', weight: 30, scores: [] };
+  const withFinal = scores => ({ categories: [homework, project, { name: 'Final', weight: 40, scores }] });
+  const needed = neededOnFinal(withFinal([]), 90);
+  assert.ok(Math.abs(needed - 91.5) < 1e-9);
+  assert.ok(Math.abs(courseGrade(withFinal([{ earned: needed, possible: 100 }])) - 90) < 1e-9);
+});
