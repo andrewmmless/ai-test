@@ -10,7 +10,7 @@ export function parseLines(text) {
   return { items, problems };
 }
 
-const clean = text => text.trim().toLowerCase();
+const clean = text => text.trim().replace(/\s+/g, ' ').toLowerCase();
 const keyOf = item => clean(item.course) + '|' + clean(item.title);
 
 // The full list after an import.
@@ -18,7 +18,7 @@ export function mergeItems(existing, incoming) {
   const merged = existing.map(item => ({ ...item }));
   for (const item of incoming) {
     const match = merged.find(entry => keyOf(entry) === keyOf(item));
-    if (match) Object.assign(match, item);
+    if (match) match.due = item.due;
     else merged.push({ ...item });
   }
   return merged;

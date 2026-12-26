@@ -21,8 +21,8 @@ export function createStore(items = []) {
     },
     edit(id, fields) {
       change(next => {
-        const item = next.items.find(entry => entry.id === id);
-        if (item) Object.assign(item, fields);
+        const index = next.items.findIndex(entry => entry.id === id);
+        if (index !== -1) next.items[index] = { ...next.items[index], ...fields };
       });
     },
     replaceAll(list) {

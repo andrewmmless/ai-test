@@ -50,3 +50,57 @@ test('import', () => {
   assert.equal(merged.length, 1);
   assert.equal(merged[0].due, '2027-01-29');
 });
+
+test('drop lowest compares percentages across different point totals', () => {
+  const scores = [{ earned: 9, possible: 10 }, { earned: 15, possible: 20 }];
+  assert.equal(categoryPercent({ scores, dropLowest: true }), 90);
+});
+
+test('weekly Mondays survive the Chicago fall clock change', () => {
+  const previous = process.env.TZ;
+  try {
+    process.env.TZ = 'America/Chicago';
+    assert.deepEqual(weeklyDates('2027-11-01', 3), ['2027-11-01', '2027-11-08', '2027-11-15']);
+  } finally {
+    if (previous === undefined) delete process.env.TZ;
+    else process.env.TZ = previous;
+  }
+});
+
+test('undo restores each edit independently', () => {
+  const original = { id: 1, done: false, notes: 'draft' };
+  const store = createStore([original]);
+  store.edit(1, { done: true });
+  store.edit(1, { notes: 'submitted' });
+  store.undo();
+  assert.deepEqual(store.items, [{ ...original, done: true }]);
+  store.undo();
+  assert.deepEqual(store.items, [original]);
+});
+
+test('reimport changes only the due date', () => {
+  const saved = { id: 1, course: 'CS 201', title: 'Lab 1', done: true, notes: 'sent', due: '2027-01-01' };
+  const { items } = parseLines('cs 201 | LAB 1 | 2027-01-10');
+  assert.deepEqual(mergeItems([saved], items), [{ ...saved, due: '2027-01-10' }]);
+});
+
+test('import ignores repeated spaces in class and title', () => {
+  const { items } = parseLines('CS 201 | Lab 1 | 2027-01-01\nCS   201 | Lab   1 | 2027-01-10');
+  const merged = mergeItems([], items);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].due, '2027-01-10');
+});
+
+test('the calculated final reaches the target with an ungraded project', () => {
+  const final = { name: 'Final', weight: 20, scores: [] };
+  const course = { categories: [
+    { name: 'Homework', weight: 30, scores: [{ earned: 88, possible: 100 }] },
+    { name: 'Project', weight: 50, scores: [] },
+    final
+  ] };
+  assert.equal(courseGrade(course), 88);
+  const needed = neededOnFinal(course, 90);
+  assert.equal(needed, 93);
+  final.scores.push({ earned: needed, possible: 100 });
+  assert.equal(courseGrade(course), 90);
+});
