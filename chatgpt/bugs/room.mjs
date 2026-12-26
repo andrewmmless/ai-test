@@ -1,0 +1,89 @@
+export class KitRoom {
+  #stock
+  #recipes = new Map()
+  #records = new Map()
+  #waiting = []
+
+  constructor(stock) {
+    this.#stock = new Map(Object.entries(stock))
+  }
+
+  define(code, contents) {
+    this.#recipes.set(code, contents)
+  }
+
+  available(code) {
+    return this.#stock.get(code)
+  }
+
+  deliver(counts) {
+    for (const [code, qty] of Object.entries(counts)) {
+      this.#stock.set(code, this.available(code) + qty)
+    }
+  }
+
+  #parts(products, copies = 1) {
+    const parts = new Map()
+    for (const [code, qty] of Object.entries(products)) {
+      const count = copies * qty
+      const recipe = this.#recipes.get(code)
+      if (recipe) {
+        for (const [item, amount] of this.#parts(recipe, count)) {
+          parts.set(item, amount)
+        }
+      } else {
+        parts.set(code, (parts.get(code) ?? 0) + count)
+      }
+    }
+    return parts
+  }
+
+  #book(record) {
+    const parts = this.#parts(record.order)
+    for (const [code, qty] of parts) {
+      const left = this.available(code) - qty
+      if (left < 0) return false
+      this.#stock.set(code, left)
+    }
+    record.status = 'booked'
+    return true
+  }
+
+  request(ticket, order) {
+    const previous = this.#records.get(ticket)
+    if (previous) {
+      return JSON.stringify(previous.order) === JSON.stringify(order)
+        ? previous.status : 'conflict'
+    }
+    const record = { order, status: 'waiting' }
+    this.#records.set(ticket, record)
+    if (!this.#book(record)) this.#waiting.push(ticket)
+    return record.status
+  }
+
+  status(ticket) {
+    return this.#records.get(ticket).status
+  }
+
+  fill() {
+    const booked = []
+    this.#waiting.forEach((ticket, index) => {
+      if (this.#book(this.#records.get(ticket))) {
+        this.#waiting.splice(index, 1)
+        booked.push(ticket)
+      }
+    })
+    return booked
+  }
+
+  cancel(ticket) {
+    const record = this.#records.get(ticket)
+    if (record.status === 'booked') {
+      this.deliver(Object.fromEntries(this.#parts(record.order)))
+    } else if (record.status === 'waiting') {
+      this.#waiting.splice(this.#waiting.indexOf(ticket), 1)
+    }
+    record.status = 'canceled'
+    return record.status
+  }
+}
