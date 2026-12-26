@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daybook · Assignments</title>
+<style>
+*{box-sizing:border-box}
+body{color-scheme:dark;background:#10151c;color:#edf1f7;font:16px/1.5 system-ui;margin:auto;padding:clamp(16px,5vw,64px);max-width:940px;overflow-wrap:anywhere}
+header,nav,article,footer,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{color:#97b9df;border-bottom:1px solid #303b49;padding-bottom:20px}
+header strong{font:italic bold 25px Georgia;margin-right:auto}
+h1{font:normal clamp(36px,6vw,54px) Georgia;margin:36px 0 22px}
+button,input,textarea,select{font:inherit;color:inherit;background:#1b2430;border:1px solid #354355;border-radius:9px;padding:10px 14px;max-width:100%;min-width:0}
+button,select,input[type=checkbox]{cursor:pointer}
+button:hover{border-color:#94b7df}
+.primary{background:#a2c4ed;color:#101b29;font-weight:650}
+label{display:block;margin:14px 0}
+input:not([type=checkbox]),textarea{display:block;width:100%;margin-top:5px}
+input[type=checkbox]{width:21px;height:21px;accent-color:#94b7df;vertical-align:middle}
+nav{margin-bottom:20px}
+select{margin-right:auto;max-width:60%}
+article{border-top:1px solid #303b49;padding:18px 0;flex-wrap:nowrap}
+article div{flex:1;min-width:0}
+small,aside,p{color:#9facbf}
+small{display:block;letter-spacing:.05em;color:#97b9df}
+article button{background:none;border:0;padding:6px;text-align:left;width:100%;font-weight:600}
+aside{text-align:right;font-size:14px;max-width:33%}
+aside b{display:block;color:#accdf4}
+.late{color:#ffab94}
+dialog{width:min(480px,94vw);background:#161e29;color:inherit;border:1px solid #354355;border-radius:16px;padding:24px}
+dialog::backdrop{background:#040911bb}
+h2{margin:0;font:30px Georgia}
+footer{justify-content:flex-end;margin-top:20px}
+section{background:#202e40;padding:10px;justify-content:space-between}
+[hidden]{display:none}
+#preview{white-space:pre-wrap;max-height:30vh;overflow:auto}
+</style>
+<header><strong>Daybook</strong><time id="calendar"></time></header>
+<h1>Assignments</h1>
+<nav><select id="course" aria-label="Filter by class"></select>
+<button id="paste">Paste syllabus</button><button class="primary" id="add">+ Add assignment</button></nav>
+<label><input type="checkbox" id="completed"> Show done</label>
+<section hidden id="notice"><span role="status" id="message"></span><button id="undo">Undo</button></section>
+<main></main>
+<dialog id="editor"><form id="assignment">
+<h2 id="heading">Add assignment</h2>
+<label>Class<input required name="subject" autofocus></label>
+<label>Title<input required name="title"></label>
+<label>Due date<input required type="date" min="0001-01-01" max="9999-12-31" name="due"></label>
+<label><input type="checkbox" name="weekly"> Repeats weekly</label>
+<footer><button type="button" id="remove" class="late">Delete</button><button type="button" data-close>Cancel</button><button class="primary">Save</button></footer>
+</form></dialog>
+<dialog id="importer"><h2>Paste syllabus</h2>
+<label>One assignment per line<textarea id="source" rows="6" autofocus placeholder="CS 201 | Program 1 | Jan 29"></textarea></label>
+<div id="preview" aria-live="polite"></div>
+<footer><button data-close>Cancel</button><button class="primary" id="accept" disabled>Add selected</button></footer></dialog>
+<script>
+const $ = selector => document.querySelector(selector)
+const course = $('#course'), completed = $('#completed'), editor = $('#editor')
+const form = $('#assignment'), fields = form.elements, importer = $('#importer')
+const source = $('#source'), accept = $('#accept')
+function element(tag, text=''){
+  const node = document.createElement(tag)
+  node.textContent = text
+  return node
+}
+function iso(date){
+  return date.toISOString().slice(0,10)
+}
+function today(){
+  const now = new Date()
+  return iso(new Date(now.getTime()-now.getTimezoneOffset()*60000))
+}
+function later(day, days){
+  const date = new Date(day)
+  date.setUTCDate(date.getUTCDate()+days)
+  return date.getUTCFullYear()>9999 ? null : iso(date)
+}
+function display(day){
+  return new Date(day).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:day.slice(0,4)===today().slice(0,4)?undefined:'numeric'})
+}
+const normalize = value => value.trim().replace(/\s+/g,' ').toLowerCase()
+const key = item => JSON.stringify([normalize(item.subject),normalize(item.title),item.due])
+let items = [], deleted, editing
+function report(text){
+  $('#notice').hidden = false
+  $('#message').textContent = text
+  $('#undo').hidden = !deleted
+}
+function save(){
+  try{
+    localStorage.setItem('daybook-v1',JSON.stringify({items,deleted}))
+    if(deleted) report('Deleted “'+deleted.title+'”')
+    else $('#notice').hidden = true
+  }catch{report('Storage unavailable. Changes are temporary.')}
+  render()
+}
+function toggle(item){
+  item.done = !item.done
+  if(item.done && item.weekly){
+    const next = {...item,due:later(item.due,7),done:false}
+    if(next.due && !items.some(other=>key(other)===key(next))) items.push(next)
+  }
+  save()
+}
+function render(){
+  const day = today()
+  $('#calendar').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})
+  const filter = course.value
+  const classes = new Map(items.map(item=>[normalize(item.subject),item.subject]))
+  course.replaceChildren(new Option('All classes',''))
+  for(const [value,name] of classes) course.add(new Option(name,value))
+  course.value = classes.has(filter)?filter:''
+  const main = $('main')
+  main.replaceChildren()
+  items.sort((a,b)=>a.due.localeCompare(b.due))
+  for(const item of items){
+    if(item.done && !completed.checked || course.value && normalize(item.subject)!==course.value) continue
+    const row = element('article'), box = element('input'), details = element('div')
+    box.type = 'checkbox'
+    box.checked = item.done
+    box.setAttribute('aria-label','Done: '+item.title)
+    box.onchange = ()=>{
+      const index = [...main.children].indexOf(row)
+      toggle(item)
+      ;(main.children[index]?.firstChild || main.lastChild?.querySelector('input') || completed).focus()
+    }
+    const edit = element('button',item.title)
+    edit.title = 'Edit assignment'
+    edit.onclick = ()=>openEditor(item)
+    details.append(element('small',item.subject+(item.weekly?' · ↻ Weekly':'')),edit)
+    const date = element('aside')
+    const status = element('b',item.done?'Done':item.due<day?'Overdue':item.due===day?'Today':item.due===later(day,1)?'Tomorrow':'')
+    if(!item.done && item.due<day) status.className='late'
+    date.append(status,display(item.due))
+    row.append(box,details,date)
+    main.append(row)
+  }
+  if(!main.children.length) main.append(element('p',items.length?'No matching assignments.':'Add an assignment or paste your syllabus to get started.'))
+}
+function openEditor(item){
+  editing = item
+  $('#heading').textContent = item?'Edit assignment':'Add assignment'
+  $('#remove').hidden = !item
+  fields.subject.value = item?.subject || course.selectedIndex>0 && course.selectedOptions[0].text || ''
+  fields.title.value = item?.title || ''
+  fields.due.value = item?.due || today()
+  fields.weekly.checked = !!item?.weekly
+  editor.showModal()
+}
+$('#add').onclick = ()=>openEditor()
+for(const button of document.querySelectorAll('[data-close]')) button.onclick = ()=>button.closest('dialog').close()
+form.onsubmit = event=>{
+  event.preventDefault()
+  const item = {subject:fields.subject.value.trim(),title:fields.title.value.trim(),due:fields.due.value,weekly:fields.weekly.checked}
+  if(!item.subject || !item.title) return alert('Enter a class and title.')
+  if(editing) Object.assign(editing,item)
+  else items.push({...item,done:false})
+  course.value=''
+  editor.close()
+  save()
+}
+$('#remove').onclick = ()=>{
+  deleted = editing
+  items.splice(items.indexOf(editing),1)
+  editor.close()
+  save()
+  $('#undo').focus()
+}
+$('#undo').onclick = ()=>{
+  items.push(deleted)
+  deleted = null
+  save()
+  completed.focus()
+}
+function parse(line){
+  const parts = line.split(/\s*\|\s*|\s+[-–—]\s+/)
+  const match = parts.length===3 ? parts : line.match(/^([^:]+):(.+),\s*due\s+(.+)$/i)?.slice(1)
+  if(!match) return
+  const [subject,title,raw] = match.map(value=>value.trim())
+  const date = raw.match(/^([a-z]+)\s+(\d{1,2})(?:,?\s+(\d{4}))?$/i) || raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/)
+  if(!subject || !title || !date) return
+  const months = 'january february march april may june july august september october november december'.split(' ')
+  const month = Number(date[1]) || months.findIndex(name=>[name,name.slice(0,3),'september'===name?'sept':name].includes(date[1].toLowerCase()))+1
+  const suffix = '-'+String(month).padStart(2,'0')+'-'+date[2].padStart(2,'0')
+  const start = Number(date[3] || today().slice(0,4))
+  for(let year=start;year<=Math.min(9999,start+(date[3]?0:8));year++){
+    const due = String(year).padStart(4,'0')+suffix
+    if(year && (date[3] || due>=today()) && Number.isFinite(Date.parse(due)) && iso(new Date(due))===due)
+      return {subject,title,due,weekly:false,done:false}
+  }
+}
+let candidates=[]
+function review(){
+  const preview = $('#preview')
+  preview.replaceChildren()
+  candidates=[]
+  const seen = new Set(items.map(key))
+  for(const line of source.value.split(/\r?\n/)){
+    if(!line.trim()) continue
+    const item = parse(line)
+    if(!item) preview.append(element('p','Unreadable · '+line))
+    else if(seen.has(key(item))) preview.append(element('p','Duplicate · '+line))
+    else{
+      seen.add(key(item))
+      const label = element('label'), box = element('input')
+      box.type='checkbox'
+      box.checked=true
+      label.append(box,' '+item.subject+' · '+item.title+' · '+item.due)
+      preview.append(label)
+      candidates.push({box,item})
+    }
+  }
+  count()
+}
+function count(){
+  const total = candidates.filter(entry=>entry.box.checked).length
+  accept.disabled = !total
+  accept.textContent = 'Add selected ('+total+')'
+}
+$('#paste').onclick = ()=>{review(); importer.showModal()}
+source.oninput = review
+$('#preview').onchange = count
+accept.onclick = ()=>{
+  for(const {box,item} of candidates) if(box.checked) items.push(item)
+  course.value=''
+  importer.close()
+  save()
+}
+course.onchange = completed.onchange = render
+try{
+  const saved = JSON.parse(localStorage.getItem('daybook-v1'))
+  if(saved){items=saved.items; deleted=saved.deleted}
+  if(deleted) report('Deleted “'+deleted.title+'”')
+}catch{report('Could not read local storage.')}
+render()
+setInterval(()=>{if(today()!==lastDay){lastDay=today();render()}},30000)
+let lastDay=today()
+</script>
+</html>
