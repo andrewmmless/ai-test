@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0b0d">
+<title>Assignments</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0a0b0d;
+  --raised: #111419;
+  --line: #20262e;
+  --edge: #5c6878;
+  --text: #dde2e8;
+  --soft: #8f99a7;
+  --blue: #86a3c4;
+  --blue-deep: #2b3d53;
+  --late: #d6917a;
+  --num: "Bahnschrift", "DIN Alternate", "Avenir Next Condensed", "Roboto Condensed", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.45 "Avenir Next", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.page { max-width: 780px; margin: 0 auto; padding: 40px 24px 120px; }
+
+/* top */
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.now { margin: 0 0 2px; color: var(--soft); font-size: 15px; }
+h1 { margin: 0; font-size: 27px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
+h1 .late { color: var(--late); }
+.actions { display: flex; gap: 8px; }
+.btn {
+  min-height: 44px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 3px;
+  background: none; white-space: nowrap;
+}
+.btn:hover { border-color: var(--blue); }
+.btn.main { background: var(--blue); border-color: var(--blue); color: #0a0f15; font-weight: 600; }
+.btn.main:hover { background: #9cb6d3; }
+.btn:disabled { background: none; border-color: var(--line); color: var(--soft); cursor: default; }
+.warn { margin: 20px 0 0; padding: 10px 14px; border-left: 3px solid var(--late); background: var(--raised); }
+
+/* class filter */
+.filter { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 28px 0 0; border-bottom: 1px solid var(--line); }
+.filter button {
+  min-height: 44px; max-width: 100%; padding: 0; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent;
+  background: none; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.filter button:hover { color: var(--text); }
+.filter button[aria-pressed=true] { color: var(--text); border-color: var(--blue); }
+
+/* a day: date on the left, its work on the right */
+.day { display: grid; grid-template-columns: 124px 1fr; border-bottom: 1px solid var(--line); }
+.date { margin: 0; padding: 15px 0 14px; font-size: 14px; font-weight: 400; line-height: 1.3; color: var(--soft); display: flex; gap: 11px; align-items: flex-start; }
+.date .n { font: 400 36px/1 var(--num); min-width: 41px; color: var(--text); font-variant-numeric: tabular-nums; }
+.date .tag { display: block; }
+.today .date .n { background: var(--blue); color: #0a0f15; margin: -5px 0 0 -5px; padding: 5px; min-width: 46px; text-align: center; }
+.today .tag, .tomorrow .tag { color: var(--blue); font-weight: 600; }
+.tomorrow .date .n { color: var(--blue); }
+.late .date .n, .late .tag { color: var(--late); }
+.late .tag { font-weight: 600; }
+ul { list-style: none; margin: 0; padding: 0; }
+.item { display: grid; grid-template-columns: 44px 1fr auto; align-items: start; padding: 7px 0; }
+.item + .item { border-top: 1px solid var(--line); }
+.tick { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.tick input {
+  appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 0; border: 1.5px solid var(--edge); border-radius: 2px;
+  display: grid; place-items: center; cursor: pointer;
+}
+.tick:hover input { border-color: var(--blue); }
+.tick input:checked { background: var(--blue-deep); border-color: var(--blue-deep); }
+.tick input:checked::after { content: ""; width: 5px; height: 10px; margin-top: -3px; border: solid var(--text); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.what { padding: 2px 8px 2px 4px; min-width: 0; }
+.what .t { display: block; }
+.what .c { display: block; font-size: 14px; color: var(--soft); }
+.done .t { color: var(--soft); text-decoration: line-through; }
+.tools { display: flex; }
+.tools button { width: 40px; height: 44px; padding: 0; border: 0; background: none; color: var(--soft); display: grid; place-items: center; }
+.tools button:hover { color: var(--text); }
+.tools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.empty { padding: 44px 0; margin: 0; color: var(--soft); border-bottom: 1px solid var(--line); max-width: none; }
+.reveal { min-height: 48px; padding: 0; border: 0; background: none; color: var(--soft); }
+.reveal:hover { color: var(--text); }
+#doneList { border-top: 1px solid var(--line); }
+#doneList .date .n { color: var(--soft); }
+
+/* dialogs */
+dialog {
+  width: min(520px, 100%); max-width: 100%; max-height: 100dvh; margin: auto; padding: 24px; overflow: auto;
+  background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 4px;
+}
+dialog::backdrop { background: rgba(0, 0, 0, .72); }
+#pasteBox { width: min(660px, 100%); }
+h2 { margin: 0 0 18px; font-size: 20px; font-weight: 600; }
+.field { margin-bottom: 16px; }
+.field label { display: block; margin-bottom: 5px; color: var(--soft); font-size: 15px; }
+.field input, textarea {
+  display: block; width: 100%; min-width: 0; min-height: 46px; padding: 9px 12px; background: var(--bg);
+  border: 1px solid var(--edge); border-radius: 3px;
+}
+textarea { min-height: 150px; resize: vertical; }
+textarea::placeholder { color: #7d8795; }
+[aria-invalid=true] { border-color: var(--late) !important; }
+.err { margin: 6px 0 0; color: var(--late); font-size: 15px; }
+.err:empty { display: none; }
+.check { display: flex; align-items: center; gap: 0; margin: 0 0 14px -12px; min-height: 44px; cursor: pointer; }
+.foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.hint { margin: -10px 0 14px; color: var(--soft); font-size: 15px; }
+#found h3 { margin: 20px 0 4px; font-size: 15px; font-weight: 600; color: var(--blue); }
+#found h3.bad { color: var(--late); }
+#found h3.old { color: var(--soft); }
+#found li { padding: 8px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; }
+#found li > * { min-width: 0; }
+#found small { display: block; font-size: 14px; color: var(--soft); }
+#found .when { flex: none; color: var(--soft); font-size: 15px; }
+#found { margin-bottom: 20px; }
+
+/* undo */
+#toast {
+  position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 16px;
+  background: #1b212a; border: 1px solid #333d4a; border-radius: 4px;
+}
+#toastText { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#undo { flex: none; white-space: nowrap; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--blue); font-weight: 600; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 110px; }
+  .top { gap: 18px; }
+  .actions, .actions .btn { flex: 1; }
+  .day { grid-template-columns: 1fr; }
+  .date { padding: 14px 0 2px; align-items: center; }
+  .date .n { font-size: 28px; min-width: 32px; }
+  .today .date .n { margin: 0; min-width: 40px; }
+  .date .words { display: flex; gap: 8px; }
+  .item { margin-left: -12px; margin-right: -10px; }
+  dialog { padding: 20px 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #toast { animation: rise .16s ease-out; }
+  @keyframes rise { from { opacity: 0; bottom: 8px; } }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="top">
+    <div>
+      <p class="now" id="now"></p>
+      <h1 id="headline" tabindex="-1">Assignments</h1>
+    </div>
+    <div class="actions">
+      <button class="btn" id="openPaste">Paste syllabus</button>
+      <button class="btn main" id="openAdd" title="Shortcut: N">Add assignment</button>
+    </div>
+  </header>
+  <p class="warn" id="warn" role="alert" hidden></p>
+  <nav class="filter" id="filter" aria-label="Filter by class"></nav>
+  <div id="list"></div>
+  <button class="reveal" id="reveal" aria-expanded="false" aria-controls="doneList" hidden></button>
+  <div id="doneList" hidden></div>
+</main>
+
+<dialog id="editBox" aria-labelledby="editHead">
+  <form id="editForm" novalidate>
+    <h2 id="editHead">Add assignment</h2>
+    <div class="field">
+      <label for="fClass">Class</label>
+      <input id="fClass" list="classes" maxlength="60" autocomplete="off" aria-describedby="eClass">
+      <datalist id="classes"></datalist>
+      <p class="err" id="eClass"></p>
+    </div>
+    <div class="field">
+      <label for="fTitle">Title</label>
+      <input id="fTitle" maxlength="300" autocomplete="off" aria-describedby="eTitle">
+      <p class="err" id="eTitle"></p>
+    </div>
+    <div class="field">
+      <label for="fDue">Due date</label>
+      <input id="fDue" type="date" min="2000-01-01" max="2099-12-31" aria-describedby="eDue">
+      <p class="err" id="eDue"></p>
+    </div>
+    <label class="check"><span class="tick"><input type="checkbox" id="fWeekly"></span>Repeats weekly</label>
+    <p class="err" id="eForm" role="alert"></p>
+    <div class="foot">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button class="btn main" id="editSave">Add</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pasteBox" aria-labelledby="pasteHead">
+  <form id="pasteForm">
+    <h2 id="pasteHead">Paste a syllabus</h2>
+    <p class="hint" id="pasteHint">One assignment per line, with its class and date. Edit the text here to fix a line.</p>
+    <label class="sr" for="pasteText">Syllabus text</label>
+    <textarea id="pasteText" rows="6" spellcheck="false" aria-describedby="pasteHint" placeholder="CS 201 | Program 1 | Jan 29"></textarea>
+    <p class="sr" id="foundCount" role="status"></p>
+    <div id="found"></div>
+    <p class="err" id="ePaste" role="alert"></p>
+    <div class="foot">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button class="btn main" id="pasteAdd" disabled>Nothing to add</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" hidden>
+  <span id="toastText" role="status"></span>
+  <button id="undo" title="Shortcut: Ctrl+Z">Undo</button>
+</div>
+
+<script>
+'use strict';
+/* ---------- LOGIC: no page access, so it can be tested on its own ---------- */
+// Dates are plain "YYYY-MM-DD" strings. All arithmetic is in UTC so clock changes can't shift a day.
+const pad = n => String(n).padStart(2, '0');
+const toISO = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+const fromISO = s => new Date(s + 'T00:00:00Z');
+const addDays = (s, n) => toISO(new Date(fromISO(s).getTime() + n * 864e5));
+const daysBetween = (a, b) => Math.round((fromISO(b) - fromISO(a)) / 864e5);
+function makeDate(y, m, d) {
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const s = `${y}-${pad(m)}-${pad(d)}`;
+  const t = fromISO(s);
+  return !isNaN(t) && toISO(t) === s ? s : null;
+}
+const isDate = s => typeof s === 'string' && /^20\d\d-\d\d-\d\d$/.test(s) && makeDate(+s.slice(0, 4), +s.slice(5, 7), +s.slice(8)) === s;
+function nextTime(m, d, today) {
+  const y = +today.slice(0, 4);
+  for (let i = 0; i <= 8; i++) {           // up to 8 years, for Feb 29
+    const s = makeDate(y + i, m, d);
+    if (s && s >= today) return s;
+  }
+  return null;
+}
+
+const tidy = s => String(s ?? '').replace(/[\s\u200b\ufeff]+/g, ' ').trim();
+const classKey = s => tidy(s).toLowerCase().replace(/[\s-]/g, '');
+const nameKey = a => classKey(a.cls) + '|' + tidy(a.title).toLowerCase();
+const same = (a, b) => a.due === b.due && nameKey(a) === nameKey(b);
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const byDue = (a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : collator.compare(a.cls, b.cls) || collator.compare(a.title, b.title);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+// "cs201" typed later joins the existing "CS 201".
+const matchClass = (cls, items) => (items.find(a => classKey(a.cls) === classKey(cls)) || { cls: tidy(cls) }).cls;
+
+// Returns the new list, and the follow-up if one was added.
+function setDone(items, id, done) {
+  const item = items.find(a => a.id === id);
+  if (!item || item.done === done) return { items, added: null };
+  const changed = { ...item, done };
+  let rest = items.map(a => a.id === id ? changed : a);
+  let added = null;
+  if (done && item.weekly && !rest.some(a => a.id === item.nextId)) {
+    const next = { id: newId(), cls: item.cls, title: item.title, due: addDays(item.due, 7), weekly: true, done: false, auto: true };
+    if (!rest.some(a => same(a, next))) {
+      rest.push(next);
+      changed.nextId = next.id;
+      added = next;
+    }
+  } else if (!done && item.nextId) {
+    // Take the follow-up back, unless it has been edited or finished since.
+    const next = rest.find(a => a.id === item.nextId);
+    if (next && next.auto && !next.done) rest = rest.filter(a => a !== next);
+    if (!rest.some(a => a.id === item.nextId)) delete changed.nextId;
+  }
+  return { items: rest, added };
+}
+
+const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+const MON = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
+const DAY = '(\\d{1,2})(?:st|nd|rd|th)?(?!\\d|:\\d|\\s*[ap]\\.?m\\b)';
+const YEAR = "(?:\\s*,?\\s*(\\d{4}|'\\d\\d)(?!\\d|\\s*[ap]\\.?m\\b))?";
+const DATE_FORMS = [
+  [/(?<![\d\/-])(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?![\d\/-])/g, m => [m[1], +m[2], +m[3]]],
+  [/(?<![\d\/.-])(\d{1,2})([-\/.])(\d{1,2})\2(\d{4}|\d{2})(?![\d\/])/g, m => [m[4], +m[1], +m[3]]],
+  [/(?<![\d\/.])(\d{1,2})\/(\d{1,2})(?![\d\/%])/g, m => [null, +m[1], +m[2]]],
+  [new RegExp('(?<![a-z])' + MON + '\\s*' + DAY + YEAR, 'gi'), m => [m[3], MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1, +m[2]]],
+  [new RegExp('(?<![\\d\\/:.])(\\d{1,2})(?:st|nd|rd|th)?(?:\\s+of)?[\\s-]+' + MON + '(?![a-z])' + YEAR, 'gi'), m => [m[3], MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) + 1, +m[1]]],
+];
+function findDates(line) {
+  const hits = [];
+  for (const [re, read] of DATE_FORMS) for (const m of line.matchAll(re)) {
+    const start = m.index, end = start + m[0].length;
+    if (hits.some(h => start < h.end && end > h.start)) continue;
+    let [y, mo, d] = read(m);
+    if (y) { y = y.replace("'", ''); y = y.length === 2 ? 2000 + +y : +y; }
+    hits.push({ start, end, y: y || null, mo, d, text: m[0].trim() });
+  }
+  return hits.sort((a, b) => a.start - b.start);
+}
+
+const WEEKDAY = '(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?\\.?';
+const LEAD_IN = new RegExp('(?:^|[\\s,;:|(\\[\\u2013\\u2014-]+)(?:(?:is\\s+)?due(?:\\s+date)?(?:\\s+(?:on|by))?|deadline|on|by)?\\s*[:\\u2013\\u2014-]?\\s*(?:' + WEEKDAY + '\\s*,?)?\\s*[(\\[]?\\s*$', 'i');
+const SEPS_END = /[\s,;:|\u2013\u2014-]+$/;
+const SEPS_START = new RegExp('^(?:\\s*\\(?' + WEEKDAY + '(?![a-z])\\)?)?[\\s,;:|)\\].\\u2013\\u2014-]*(?:(?:at|by|before|@)\\s+(?=\\d|noon|midnight))?', 'i');
+const COURSE = /^([A-Z]{2,5}\s?-?\s?\d{2,4}[A-Z]?(?:-\d{1,3}(?!\d))?)(?=$|[\s:,;|\u2013\u2014-])/;
+const BULLET = /^(?:[-*\u2022\u00b7\u2023\u25e6\u25aa\u2013\u2014]+\s+|\d{1,2}[.)]\s+|\[[ x]?\]\s*)+/i;
+
+function splitClass(text) {
+  const course = text.match(COURSE);
+  if (course) return [course[1], text.slice(course[0].length).replace(/^[\s:,;|\u2013\u2014-]+/, '')];
+  const sep = text.match(/:\s|\s[\u2013\u2014-]\s?|\s?[\u2013\u2014-]\s/);
+  return sep ? [text.slice(0, sep.index), text.slice(sep.index + sep[0].length)] : ['', text];
+}
+
+function parseLine(raw, today) {
+  const bad = why => ({ raw: tidy(raw), why });
+  const line = raw.replace(/\t+/g, ' | ').replace(/[\s\u200b\ufeff]+/g, ' ').trim().replace(BULLET, '');
+  let dates = findDates(line);
+  if (!dates.length) return bad('No date');
+  if (dates.length > 1) {
+    // Several dates: trust one marked "due", or one alone between separators. Otherwise don't guess.
+    const marked = dates.filter(h => /\b(?:due|deadline)\b[^|]{0,14}$/i.test(line.slice(0, h.start)));
+    const alone = dates.filter(h => /(?:^|\|)\s*$/.test(line.slice(0, h.start)) && /^\s*(?:\||$)/.test(line.slice(h.end)));
+    dates = marked.length === 1 ? marked : !marked.length && alone.length === 1 ? alone : dates;
+    if (dates.length > 1) return bad('More than one date');
+  }
+  const hit = dates[0];
+  const tail = line.slice(hit.end);
+  if (/^\s?[\u2013\u2014-]\s?\d{1,2}(?:st|nd|rd|th)?\s*(?:$|[|,;:)])/.test(tail) || /^[\u2013\u2014-]\d/.test(tail)) return bad('Looks like a range of dates');
+  if (hit.y && (hit.y < 2000 || hit.y > 2099)) return bad(`Year ${hit.y} looks wrong`);
+  const due = hit.y ? makeDate(hit.y, hit.mo, hit.d) : nextTime(hit.mo, hit.d, today);
+  if (!due) return bad(`${hit.text} isn't a real date`);
+
+  const before = line.slice(0, hit.start).replace(LEAD_IN, '').replace(SEPS_END, '');
+  const after = tail.replace(SEPS_START, '').trim();
+  let cls, title;
+  if (line.includes('|')) {
+    const parts = [...before.split('|'), ...after.split('|')].map(tidy).filter(Boolean);
+    if (parts.length > 1) { cls = parts[0]; title = parts.slice(1).join(', '); }
+    else [cls, title] = splitClass(parts[0] || '');
+  } else {
+    [cls, title] = splitClass(before || after);
+    if (before && after) title = title ? `${title}, ${after}` : after;
+  }
+  cls = tidy(cls); title = tidy(title);
+  if (!cls) return bad('No class');
+  if (!/[\p{L}\p{N}]/u.test(title)) return bad('No title');
+  if (cls.length > 60 || title.length > 300) return bad('Too long');
+  return { raw: tidy(raw), item: { cls, title, due }, noYear: !hit.y };
+}
+
+// Every non-blank line ends up in exactly one of: add, have, bad.
+function parseSyllabus(text, items, today) {
+  const out = { add: [], have: [], bad: [] };
+  const known = items.flatMap(a => a.src ? [a, a.src] : [a]);   // src: how it read when pasted, before any edits
+  for (const raw of text.split(/\r\n|[\n\r\u2028\u2029]/)) {
+    if (!tidy(raw)) continue;
+    const got = parseLine(raw, today);
+    if (!got.item) { out.bad.push(got); continue; }
+    const it = got.item, key = nameKey(it);
+    if (out.add.some(b => same(b, it))) { out.have.push({ ...it, why: 'Listed twice' }); continue; }
+    // A yearless date that has since passed would read as next year; it is still the same assignment.
+    const dup = known.some(b => nameKey(b) === key && (b.due === it.due ||
+      (got.noYear && b.due < today && b.due.slice(5) === it.due.slice(5) && +it.due.slice(0, 4) - +b.due.slice(0, 4) <= 1)));
+    if (dup) out.have.push({ ...it, why: 'Already in your list' });
+    else out.add.push({ ...it, cls: matchClass(it.cls, [...items, ...out.add]) });
+  }
+  return out;
+}
+
+// Saved data -> usable list. "lost" means something was unusable, so the caller keeps a copy.
+function readSaved(raw) {
+  if (raw === null) return { items: [], lost: false };
+  let list;
+  try { list = JSON.parse(raw).items; } catch { return { items: [], lost: true }; }
+  if (!Array.isArray(list)) return { items: [], lost: true };
+  const ids = new Set();
+  const items = list.filter(a => {
+    const ok = a && typeof a.id === 'string' && !ids.has(a.id) && typeof a.cls === 'string' && typeof a.title === 'string' && isDate(a.due);
+    if (ok) ids.add(a.id);
+    return ok;
+  }).map(a => {
+    const b = { ...a, weekly: a.weekly === true, done: a.done === true };
+    if (b.src && !(typeof b.src.cls === 'string' && typeof b.src.title === 'string' && isDate(b.src.due))) delete b.src;
+    return b;
+  });
+  return { items, lost: items.length !== list.length };
+}
+/* ---------- END LOGIC ---------- */
+
+const KEY = 'assignment-tracker';
+const $ = id => document.getElementById(id);
+const now = () => { const d = new Date(); return makeDate(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
+const fmt = (s, o) => fromISO(s).toLocaleDateString('en-US', { timeZone: 'UTC', ...o });
+const shortDate = s => fmt(s, { weekday: 'short', month: 'short', day: 'numeric', ...(s.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }) });
+const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in n ? n[k] = v : n.setAttribute(k, v);
+  n.append(...kids);
+  return n;
+}
+
+let today = now(), items = [], filter = null, showDone = false, editing = null, undos = [], timer = 0;
+
+function warn(msg) { $('warn').textContent = msg; $('warn').hidden = !msg; }
+function load() {
+  let raw;
+  try { raw = localStorage.getItem(KEY); }
+  catch { warn('This browser is blocking storage, so nothing here will be saved.'); return; }
+  const got = readSaved(raw);
+  if (got.lost) {
+    try { localStorage.setItem(`${KEY}-damaged-${Date.now()}`, raw); } catch {}
+    warn('Some saved data was damaged and could not be read. A copy was kept in this browser.');
+    try { localStorage.setItem(KEY, JSON.stringify({ items: got.items })); } catch {}
+  }
+  items = got.items;
+}
+// Every change starts from what is stored now, so a second open tab can't overwrite newer work.
+function change(fn) {
+  const old = items;
+  try { const raw = localStorage.getItem(KEY); if (raw !== null) { const got = readSaved(raw); if (!got.lost) items = got.items; } } catch {}
+  const next = fn(items);
+  try { localStorage.setItem(KEY, JSON.stringify({ items: next })); }
+  catch {
+    items = old; render();
+    warn("That change couldn't be saved. This browser's storage is full or blocked.");
+    return false;
+  }
+  items = next; warn(''); render();
+  return true;
+}
+
+/* list */
+const ICON = {
+  edit: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5l3 3L7 16H4v-3z"/></svg>',
+  del: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>',
+};
+function row(a) {
+  const box = el('input', { type: 'checkbox', checked: a.done, ariaLabel: `Done: ${a.title}, ${a.cls}` });
+  box.dataset.act = 'done';
+  const tool = (act, name) => {
+    const b = el('button', { type: 'button', ariaLabel: `${name} ${a.title}`, title: name, innerHTML: ICON[act] });
+    b.dataset.act = act;
+    return b;
+  };
+  const li = el('li', { className: 'item' + (a.done ? ' done' : '') },
+    el('label', { className: 'tick' }, box),
+    el('div', { className: 'what' },
+      el('span', { className: 't', textContent: a.title }),
+      el('span', { className: 'c', textContent: a.cls + (a.weekly ? ', repeats weekly' : '') })),
+    el('div', { className: 'tools' }, tool('edit', 'Edit'), tool('del', 'Delete')));
+  li.dataset.id = a.id;
+  return li;
+}
+function days(list, plain) {
+  const groups = new Map();
+  for (const a of list) groups.set(a.due, [...(groups.get(a.due) || []), a]);
+  return [...groups].map(([due, rows]) => {
+    const off = daysBetween(today, due);
+    const kind = plain ? '' : off < 0 ? 'late' : off === 0 ? 'today' : off === 1 ? 'tomorrow' : '';
+    const tag = { late: 'Overdue', today: 'Today', tomorrow: 'Tomorrow' }[kind];
+    const words = el('span', { className: 'words' });
+    if (tag) words.append(el('span', { className: 'tag', textContent: tag }), ' ');
+    words.append(fmt(due, { weekday: 'short' }) + ', ' + fmt(due, { month: 'short', ...(due.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }) }));
+    return el('section', { className: `day ${kind}` },
+      el('h2', { className: 'date' }, el('span', { className: 'n', textContent: +due.slice(8) }), ' ', words),
+      el('ul', {}, ...rows.map(row)));
+  });
+}
+function render() {
+  const at = document.activeElement, li = at && at.closest('.item');
+  const keep = li && [li.dataset.id, at.dataset.act];
+  const classes = [...new Map(items.map(a => [classKey(a.cls), a.cls])).values()].sort(collator.compare);
+  if (filter && !classes.some(c => classKey(c) === filter)) filter = null;
+
+  $('now').textContent = fmt(today, { weekday: 'long', month: 'long', day: 'numeric' });
+  const open = items.filter(a => !a.done).sort(byDue);
+  const late = open.filter(a => a.due < today).length, due = open.filter(a => a.due === today).length;
+  $('headline').replaceChildren(...(late ? [el('span', { className: 'late', textContent: `${late} overdue` }), due ? `, ${due} due today` : ''] : [due ? `${due} due today` : 'Nothing due today']));
+
+  const hadFocus = $('filter').contains(at) ? at.dataset.cls : null;
+  $('filter').hidden = !classes.length;
+  $('filter').replaceChildren(...[['', 'All classes'], ...classes.map(c => [classKey(c), c])].map(([k, name]) => {
+    const b = el('button', { type: 'button', textContent: name });
+    b.dataset.cls = k;
+    b.setAttribute('aria-pressed', (filter || '') === k);
+    return b;
+  }));
+  if (hadFocus !== null) [...$('filter').children].find(b => b.dataset.cls === hadFocus)?.focus();
+
+  const mine = a => !filter || classKey(a.cls) === filter;
+  const shown = open.filter(mine), done = items.filter(a => a.done && mine(a)).sort(byDue).reverse();
+  $('list').replaceChildren(...(shown.length ? days(shown) : [el('p', {
+    className: 'empty',
+    textContent: !items.length ? 'Add your first assignment, or paste a syllabus to add a whole class at once.'
+      : filter ? `Nothing left to do in ${classes.find(c => classKey(c) === filter)}.` : 'Everything is done.',
+  })]));
+  $('reveal').hidden = !done.length;
+  $('reveal').textContent = showDone ? 'Hide done' : `Show ${done.length} done`;
+  $('reveal').setAttribute('aria-expanded', showDone);
+  $('doneList').hidden = !showDone || !done.length;
+  $('doneList').replaceChildren(...(showDone ? days(done, true) : []));
+  $('classes').replaceChildren(...classes.map(c => el('option', { value: c })));
+  if (keep) focusItem(...keep);
+}
+const rowOf = id => [...document.querySelectorAll('.item')].find(n => n.dataset.id === id);
+function focusItem(id, act = 'done') {
+  const n = rowOf(id)?.querySelector(`[data-act="${act}"]`);
+  if (n) n.focus();
+  return !!n;
+}
+function reveal(id) { const n = rowOf(id); if (n) { n.scrollIntoView({ block: 'nearest' }); focusItem(id, 'edit'); } }
+// Runs a change that may remove a row, then puts focus on its neighbour instead of losing it.
+function withFocus(id, act, fn) {
+  const ids = [...document.querySelectorAll('.item')].map(n => n.dataset.id), i = ids.indexOf(id);
+  const ok = fn();
+  if (!focusItem(id, act) && ![...ids.slice(i + 1), ...ids.slice(0, i).reverse()].some(x => focusItem(x, act))) $('headline').focus();
+  return ok;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  // The second half of a double-click would land on whichever row just moved up.
+  if (e.detail > 1 && b.dataset.act !== 'edit') { e.preventDefault(); return; }
+  const id = b.closest('.item').dataset.id, a = items.find(x => x.id === id);
+  if (!a) return;
+  if (b.dataset.act === 'edit') openEdit(a);
+  if (b.dataset.act === 'del') {
+    let gone = a;
+    if (withFocus(id, 'del', () => change(list => { gone = list.find(x => x.id === id) || a; return list.filter(x => x.id !== id); })))
+      offerUndo(`Deleted ${a.title}`, () => change(list => list.some(x => x.id === id) ? list : [...list, gone]) && focusItem(id, 'del'));
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.dataset.act !== 'done') return;
+  const id = e.target.closest('.item').dataset.id, done = e.target.checked, a = items.find(x => x.id === id);
+  if (!a) return;
+  let added = null;
+  const ok = withFocus(id, 'done', () => change(list => { const r = setDone(list, id, done); added = r.added; return r.items; }));
+  if (ok) offerUndo(`${done ? 'Done' : 'Not done'}: ${a.title}${added ? `. Next one is due ${shortDate(added.due)}` : ''}`,
+    () => change(list => setDone(list, id, !done).items) && focusItem(id, 'done'));
+});
+$('filter').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { filter = b.dataset.cls || null; render(); } });
+$('reveal').addEventListener('click', () => { showDone = !showDone; render(); });
+
+/* undo: steps back one at a time while the message is up */
+function offerUndo(text, fn) { undos.push({ text, fn }); showUndo(); }
+function showUndo() {
+  clearTimeout(timer);
+  const last = undos[undos.length - 1];
+  $('toast').hidden = !last;
+  if (!last) return;
+  $('toastText').textContent = last.text;
+  timer = setTimeout(function hide() {
+    if ($('toast').matches(':hover, :focus-within')) { timer = setTimeout(hide, 2000); return; }
+    undos = []; showUndo();
+  }, 10000);
+}
+function undo() { const u = undos.pop(); if (u) { u.fn(); showUndo(); } }
+$('undo').addEventListener('click', undo);
+
+/* add and edit */
+const FIELDS = [['fClass', 'eClass'], ['fTitle', 'eTitle'], ['fDue', 'eDue']];
+function setErr(i, msg) { $(FIELDS[i][1]).textContent = msg; $(FIELDS[i][0]).setAttribute('aria-invalid', !!msg); }
+function openEdit(a) {
+  editing = a || null;
+  $('editHead').textContent = a ? 'Edit assignment' : 'Add assignment';
+  $('editSave').textContent = a ? 'Save' : 'Add';
+  $('fClass').value = a ? a.cls : filter ? matchClass(filter, items) : '';
+  $('fTitle').value = a ? a.title : '';
+  $('fDue').value = a ? a.due : '';
+  $('fWeekly').checked = !!a && a.weekly;
+  [0, 1, 2].forEach(i => setErr(i, ''));
+  $('eForm').textContent = '';
+  $('editBox').showModal();
+  $(a || $('fClass').value ? 'fTitle' : 'fClass').focus();
+}
+FIELDS.forEach(([f], i) => $(f).addEventListener('input', () => { setErr(i, ''); $('eForm').textContent = ''; }));
+$('editForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = { cls: tidy($('fClass').value), title: tidy($('fTitle').value), due: $('fDue').value, weekly: $('fWeekly').checked };
+  setErr(0, v.cls ? '' : 'Enter a class.');
+  setErr(1, v.title ? '' : 'Enter a title.');
+  setErr(2, $('fDue').validity.badInput ? "That isn't a real date." : !v.due ? 'Choose a due date.' : !isDate(v.due) ? 'Use a year from 2000 to 2099.' : '');
+  const wrong = FIELDS.find(([, m]) => $(m).textContent);
+  if (wrong) { $(wrong[0]).focus(); return; }
+
+  const id = editing ? editing.id : newId();
+  const others = items.filter(a => a.id !== id);
+  // When renaming the only assignment in a class, the typed spelling wins.
+  v.cls = matchClass(v.cls, others);
+  const twin = others.find(a => same(a, v));
+  if (twin) { $('eForm').textContent = `This is already in your list${twin.done ? ', marked done' : ''}.`; return; }
+  const ok = change(list => {
+    const old = list.find(a => a.id === id) || editing;
+    const next = { ...(old || { id, done: false }), ...v };
+    if (old && ['cls', 'title', 'due', 'weekly'].some(k => old[k] !== v[k])) delete next.auto;
+    return list.some(a => a.id === id) ? list.map(a => a.id === id ? next : a) : [...list, next];
+  });
+  if (!ok) { $('eForm').textContent = "Couldn't save. This browser's storage is full or blocked."; return; }
+  if (filter && filter !== classKey(v.cls)) { filter = null; render(); }
+  $('editBox').close();
+  reveal(id);
+});
+
+/* paste */
+function preview() {
+  const r = parseSyllabus($('pasteText').value, items, today);
+  const part = (title, cls, rows) => rows.length ? [el('h3', { className: cls, textContent: title }), el('ul', {}, ...rows)] : [];
+  const found = (a, why) => el('li', {}, el('span', {}, a.title, el('small', { textContent: a.cls + (why ? `. ${why}` : '') })), el('span', { className: 'when', textContent: shortDate(a.due) }));
+  $('found').replaceChildren(
+    ...part(`${count(r.bad.length, 'line')} not readable, won't be added`, 'bad', r.bad.map(b => el('li', {}, el('span', {}, b.raw, el('small', { textContent: b.why }))))),
+    ...part(`${count(r.add.length, 'assignment')} found`, '', r.add.map(a => found(a))),
+    ...part(`${r.have.length} skipped`, 'old', r.have.map(a => found(a, a.why))));
+  $('foundCount').textContent = $('pasteText').value.trim() ? `${r.add.length} found, ${r.bad.length} not readable, ${r.have.length} skipped` : '';
+  $('pasteAdd').disabled = !r.add.length;
+  $('pasteAdd').textContent = r.add.length ? `Add ${count(r.add.length, 'assignment')}` : 'Nothing to add';
+  $('ePaste').textContent = '';
+}
+$('pasteText').addEventListener('input', preview);
+$('pasteForm').addEventListener('submit', e => {
+  e.preventDefault();
+  let made = [], bad = 0;
+  const ok = change(list => {
+    const r = parseSyllabus($('pasteText').value, list, today);
+    bad = r.bad.length;
+    made = r.add.map(a => ({ id: newId(), ...a, weekly: false, done: false, src: { ...a } }));
+    return [...list, ...made];
+  });
+  if (!ok) { $('ePaste').textContent = "Couldn't save. This browser's storage is full or blocked."; return; }
+  if (!made.length) { preview(); return; }
+  $('pasteText').value = '';
+  filter = null; render();
+  $('pasteBox').close();
+  const ids = new Set(made.map(a => a.id));
+  offerUndo(`Added ${count(made.length, 'assignment')}${bad ? `. ${count(bad, 'line')} couldn't be read` : ''}`, () => change(list => list.filter(a => !ids.has(a.id))));
+});
+
+$('openAdd').addEventListener('click', () => openEdit());
+$('openPaste').addEventListener('click', () => { preview(); $('pasteBox').showModal(); $('pasteText').focus(); });
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]') || e.altKey || e.repeat) return;
+  const mod = e.ctrlKey || e.metaKey;
+  if (!mod && e.key.toLowerCase() === 'n') { e.preventDefault(); openEdit(); }
+  if (mod && !e.shiftKey && e.key.toLowerCase() === 'z' && undos.length) { e.preventDefault(); undo(); }
+});
+
+/* stay current: other tabs, and midnight passing while open */
+addEventListener('storage', e => { if (e.key === KEY || e.key === null) { load(); render(); } });
+function checkDay() { const t = now(); if (t !== today) { today = t; render(); if ($('pasteBox').open) preview(); } }
+setInterval(checkDay, 30000);
+document.addEventListener('visibilitychange', checkDay);
+
+load();
+render();
+</script>
+</body>
+</html>
